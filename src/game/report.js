@@ -22,6 +22,12 @@ Object.assign(Game, {
       return `${t('z.' + ty)} ${p}%${d >= 3 ? '↑' : d <= -3 ? '↓' : ''}`;
     }).join(' ');
   },
+  /** 本次進化後比例上升的特殊殭屍類型（依增幅排序） */
+  evolvedTypes() {
+    const a = Memory.lastShare, b = Memory.share();
+    return TYPES.filter(ty => ty !== 'rusher' && b[ty] - a[ty] > 0.005)
+      .sort((x, y) => (b[y] - a[y]) - (b[x] - a[x]));
+  },
   buildReport() {
     const s = this.period, n = Memory.updates + 1, L = !CFG.MEMORY.reportFade ? 0 : n <= 2 ? 0 : n <= 4 ? 1 : 2, out = [];
     const pick = (a, b, c) => [a, b, c][L];

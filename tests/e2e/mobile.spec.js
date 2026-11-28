@@ -19,13 +19,11 @@ test('觸控版面：搖桿在左、道具按鈕在右下、都在畫面內、�
   }
   const stick = await box(page.locator('#stick'));
   expect(stick.x + stick.width / 2).toBeLessThan(vw / 2);  // 左手
-  const mm = await box(page.locator('#minimap'));
-  for (const b of btns) expect(overlap(b, mm)).toBe(false);
-  // HUD 三格在畫面內、不跟小地圖重疊
+  await expect(page.locator('#minimap')).toBeHidden();     // 遊戲內小地圖已隱藏
+  // HUD 三格在畫面內
   for (const id of ['#sParts', '#sTime', '#brainStat']) {
     const o = await box(page.locator(id));
     expect(o.x).toBeGreaterThanOrEqual(0); expect(o.x + o.width).toBeLessThanOrEqual(vw);
-    expect(overlap(o, mm), id).toBe(false);
   }
   await info.attach('mobile', { body: await page.screenshot(), contentType: 'image/png' });
   expect(errors).toEqual([]);

@@ -51,7 +51,7 @@ export const View = {
     // 角色身上的暖光：看得清自己，背後貼身的殭屍也看得到
     this.pLight = new THREE.PointLight(0xffb478, 1.55, 5.5, 1.3); this.scene.add(this.pLight);
     // 營火：無線電據點的照明，標題畫面和遊戲中一眼就找得到據點（固定位置、會閃爍）
-    this.fireLight = new THREE.PointLight(0xff8a3a, 2.3, 8.5, 1.4); this.scene.add(this.fireLight);
+    this.fireLight = new THREE.PointLight(0xff8830, 4.0, 13, 1.1); this.scene.add(this.fireLight);
     // 即時光源只留這 5 個（環境、月光、手電筒、身邊暖光、營火）：每多一個光源，每個像素都要多算一次，手機最吃這個。
     // 無線電燈光、直升機探照燈改用「地面發光貼圖」假裝，看起來差不多、幾乎不花效能。
     const gc = document.createElement('canvas'); gc.width = gc.height = 64; const gg = gc.getContext('2d');
@@ -479,29 +479,34 @@ export const View = {
       const a = k / 8 * Math.PI * 2, s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.1, 0), stone);
       s.position.set(Math.cos(a) * 0.45, 0.06, Math.sin(a) * 0.45); s.rotation.set(a, a * 2, 0); g.add(s);
     }
+    // 燒紅的炭火核心（讓火堆底部本身發亮，不會暗暗的）
+    const coals = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 7), new THREE.MeshBasicMaterial({ color: 0xff5a18, fog: false }));
+    coals.scale.set(1.2, 0.38, 1.2); coals.position.y = 0.08; g.add(coals);
     const flame = (col, r, h) => {
       const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7, 1, true),
-        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
       m.position.y = 0.12 + h / 2; g.add(m); return m;
     };
-    const flames = [flame(0xff5a14, 0.28, 0.8), flame(0xff9a2a, 0.2, 0.62), flame(0xffe27a, 0.11, 0.42)];
-    const embers = Array.from({ length: 10 }, () => {
-      const m = new THREE.Mesh(this.G.part, new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, fog: false }));
+    const flames = [flame(0xff5210, 0.34, 0.96), flame(0xff9a28, 0.24, 0.74), flame(0xfff0a8, 0.13, 0.50)];
+    const embers = Array.from({ length: 12 }, () => {
+      const m = new THREE.Mesh(this.G.part, new THREE.MeshBasicMaterial({ color: 0xffc048, transparent: true, fog: false }));
       m.userData = { t: Math.random(), a: Math.random() * 6.283, r: 0, w: 1 }; g.add(m); return m;
     });
     this.scene.add(g);
-    const glow = this.glowDecal(0xff7a28, 6.5); glow.position.set(x, 0.045, z);
-    this.fireLight.position.set(x, 1.1, z);
-    this.fire = { g, flames, embers, glow };
+    const glow = this.glowDecal(0xff7420, 9.0); glow.position.set(x, 0.045, z);
+    const hot = this.glowDecal(0xffcc66, 2.8); hot.position.set(x, 0.05, z);
+    this.fireLight.position.set(x, 1.25, z);
+    this.fire = { g, coals, flames, embers, glow, hot };
   },
   updateFire(real, t) {
     const F = this.fire, n = Math.sin(t * 11) * 0.5 + Math.sin(t * 17.3) * 0.3 + Math.sin(t * 5.1) * 0.2;   // 不規則的閃爍
     F.flames.forEach((m, k) => {
-      const s = 1 + n * 0.12 * (k + 1), h = m.geometry.parameters.height;
+      const s = 1 + n * 0.13 * (k + 1), h = m.geometry.parameters.height;
       m.scale.set(1 - n * 0.05, s, 1 - n * 0.05); m.rotation.y = t * (1 + k) * 0.7; m.position.y = 0.12 + h * s / 2;
     });
-    this.fireLight.intensity = 2.2 + n * 0.45;
-    F.glow.material.opacity = 0.42 + n * 0.08;
+    this.fireLight.intensity = 4.0 + n * 0.85;
+    F.glow.material.opacity = 0.62 + n * 0.12;
+    F.hot.material.opacity = 0.75 + n * 0.14;
     for (const e of F.embers) {
       const u = e.userData; u.t += real * 0.7;
       if (u.t > 1) { u.t = 0; u.a = Math.random() * 6.283; u.r = Math.random() * 0.2; u.w = 0.5 + Math.random(); }
@@ -732,7 +737,7 @@ export const View = {
       UI.alarm(tr(warn ? 'horde.warn' : 'horde.go', { dir: d }));
       UI.hordeDir = dir; UI.hordeFlash = warn ? CFG.HORDE.warn + 4 : 4;
     };
-    FX.report = (n, lines) => { UI.showReport(n, lines); this.drawOverlay(); };
+    FX.report = (n, lines, grew) => { UI.showReport(n, lines, grew); this.drawOverlay(); };
     FX.broke = () => { if (Feel.shake) this.shake = Math.max(this.shake, 0.15); };
     FX.evac = k => { UI.alarm(tr(k === 'start' ? 'evac.start' : 'evac.pickup')); if (Feel.shake) this.shake = 0.3; };
     FX.msg = m => UI.msg(m);
@@ -745,7 +750,7 @@ export const View = {
   /** 地面發光貼圖（假光源）：加法混合的圓形漸層 */
   glowDecal(color, size) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size),
-      new THREE.MeshBasicMaterial({ map: this.glowTex, color, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+      new THREE.MeshBasicMaterial({ map: this.glowTex, color, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     m.rotation.x = -Math.PI / 2; m.renderOrder = 2; this.scene.add(m); return m;
   },
   /* ---------- 救援直升機：倒數最後 10 秒飛進來、降落等你、你上機後飛走 ---------- */

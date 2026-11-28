@@ -108,13 +108,16 @@ export const UI = {
 
   cycleSpeed() { this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 3 : 1; this.msg(t('msg.speed', { n: this.speed })); },
   toggleMem() { this.mem = !this.mem; if (this.mem) { View.drawOverlay(); this.msg(t('msg.mem')); } },
-  msg(m) { const tk = this.el.ticker; if (!tk) return; tk.textContent = m; tk.classList.remove('fade', 'alarm'); this.tickT = 2.4; },
-  alarm(m) { const tk = this.el.ticker; if (!tk) return; tk.textContent = m; tk.classList.remove('fade'); tk.classList.add('alarm'); this.tickT = 4; },
-  showReport(n, lines) {
-    const e = this.el; e.rTitle.textContent = t('rep.title', { n }); e.rBody.textContent = '';
-    for (const l of lines) { if (!l.t) continue; const li = document.createElement('li'); li.textContent = l.t; if (l.c) li.className = l.c; e.rBody.appendChild(li); }
-    e.report.classList.remove('hide'); this.reportT = 5;
+  msg(m) { const tk = this.el.ticker; if (!tk) return; tk.textContent = m; tk.classList.remove('fade', 'alarm', 'evo'); this.tickT = 2.4; },
+  alarm(m) { const tk = this.el.ticker; if (!tk) return; tk.textContent = m; tk.classList.remove('fade', 'evo'); tk.classList.add('alarm'); this.tickT = 4; },
+  showEvo(grew = []) {
+    const tk = this.el.ticker; if (!tk) return;
+    const names = grew.map(ty => t('z.' + ty)).join(t('evo.sep'));
+    tk.textContent = names ? t('evo.more', { types: names }) : t('evo.none');
+    tk.classList.remove('fade', 'alarm'); tk.classList.add('evo');
+    this.tickT = 3.6;
   },
+  showReport(n, lines, grew) { this.showEvo(grew); },
   hideReport() { this.el.report.classList.add('hide'); this.reportT = 0; },
   /** 撿到材料：材料條閃一下（取代「+8 材料」的文字提示） */
   flashMat() { const b = this.el.pbar; b.classList.remove('got'); void b.offsetWidth; b.classList.add('got'); },
@@ -192,7 +195,7 @@ export const UI = {
     if (this.tickT > 0) { this.tickT -= real; if (this.tickT <= 0) e.ticker.classList.add('fade'); }
     if (this.reportT > 0) { this.reportT -= real; if (this.reportT <= 0) this.hideReport(); }
     if (this.hordeFlash > 0) this.hordeFlash -= real;
-    this.mmT -= real; if (this.mmT <= 0) { this.mmT = 0.1; this.drawMinimap(); }
+    this.mmT -= real; if (this.mmT <= 0) { this.mmT = 0.1; if (e.minimap && e.minimap.offsetParent) this.drawMinimap(); }
     if (Game.part && play) this.placeArrow(e.arPart, Game.part.x, Game.part.y); else e.arPart.style.display = 'none';
     if ((Game.evac === 'ready' || Game.evac === 'pickup') && play) this.placeArrow(e.arRadio, RADIO.x, RADIO.y); else e.arRadio.style.display = 'none';
     if ((Game.evac === 'active' || Game.evac === 'pickup') && play) {

@@ -69,8 +69,9 @@ Object.assign(Game, {
       if (this.period.parts) Memory.partGuard = true;
       Memory.commit(this.period, Grid.count('obstacle'));
       lines.unshift({ t: this.compositionLine(), c: 'comp' });
+      const grew = this.evolvedTypes();
       this.newPeriod();
-      FX.report(Memory.updates, lines);
+      FX.report(Memory.updates, lines, grew);
     }
     if (P.hp <= 0) this.gameOver(false);
   },

@@ -36,7 +36,7 @@ export const CFG = {
     breaker:    { speed: 1.8,  radius: 0.4,  dmg: 5, scale: 1.3,  wallDps: 26, wallCost: 4 },        // 弱點：很慢；強項：拆障礙、攻擊稍高
     vaulter:    { speed: 3.5,  radius: 0.26, dmg: 3, scale: 0.75, vaultSlow: 0.85, vaultCost: 1.2 },  // 弱點：不會預判、攻擊低、會踩陷阱；強項：最快、會翻障礙
   },
-  MEMORY: { evolveAt: 30, minGap: 10,   // 事件觸發：累積 30 點學習事件就進化一次（兩次進化至少間隔 10 秒）
+  MEMORY: { evolveAt: 16, minGap: 6,    // 事件觸發：累積 16 點學習事件就進化一次（兩次進化至少間隔 6 秒）
             snareDanger: 0.6, dangerDecay: 0.8, dangerMax: 8, habitDecay: 0.5, fleeDecay: 0.5, pickWeight: 3,
             leadBase: 0.2, leadPerEscape: 0.06, leadMax: 1.2, learnedPerUpdate: 0.2, learnedMax: 0.6, reportFade: false,
             // 族群進化：各類型的出現權重怎麼隨你的打法改變

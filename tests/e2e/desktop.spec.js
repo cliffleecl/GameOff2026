@@ -200,17 +200,16 @@ test('快捷鍵：F 速度、H 記憶圖、R 連按兩次才重開', async ({ pa
   expect(r.traps).toBe(0);
 });
 
-test('進化報告會顯示，時間到會消失', async ({ page }) => {
+test('屍群進化：隱藏左邊詳細面板，只用上方提示哪一種殭屍變多，時間到消失', async ({ page }) => {
   await boot(page);
   await start(page);
   await page.evaluate(() => { const G = BS.Game; G.period.stuck = 40; G.memGap = 99; });
-  await expect(page.locator('#report')).not.toHaveClass(/hide/);
-  await expect(page.locator('#rTitle')).toHaveText('屍群進化 #1');
-  const lines = await page.locator('#rBody li').count();
-  expect(lines).toBeLessThanOrEqual(5);   // 族群一行＋最多 4 行重點
-  // 報告按幀倒數，CI 的軟體繪圖一秒只有幾幀；確認出現後把倒數快轉到最後，只驗證「時間到會自己消失」
-  await page.evaluate(() => { BS.UI.reportT = 0.01; });
-  await expect(page.locator('#report')).toHaveClass(/hide/);
+  await expect(page.locator('#report')).toBeHidden();
+  await expect(page.locator('#ticker')).toHaveClass(/evo/);
+  await expect(page.locator('#ticker')).toHaveText('屍群進化：拆除殭屍變多');
+  // 確認出現後把倒數快轉到最後，只驗證「時間到會自己消失」
+  await page.evaluate(() => { BS.UI.tickT = 0.01; });
+  await expect(page.locator('#ticker')).toHaveClass(/fade/);
 });
 
 test('調參數面板：?tune 打開，改值立即生效、會記住、可還原', async ({ page }) => {
