@@ -16,26 +16,31 @@ export const Sound = {
   init() {
     this.muted = store.get(LS_MUTE) === '1';
     const unlock = () => this.unlock();
-    for (const ev of ['pointerdown', 'touchstart', 'keydown']) {
+    // iOS Safari／PWA 必須在 touchend 或 click 等使用者手勢內解鎖 AudioContext
+    for (const ev of ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown']) {
       window.addEventListener(ev, unlock, { passive: true });
     }
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && this.ctx && this.ctx.state === 'suspended' && !this.muted) {
+      if (!document.hidden && this.ctx && this.ctx.state !== 'running' && !this.muted) {
         this.ctx.resume().catch(() => {});
       }
     });
   },
 
   unlock() {
+    // iOS 17+：設成 playback，即使 iPhone 側邊開靜音模式也能正常播放遊戲音效
+    if (navigator.audioSession) {
+      try { navigator.audioSession.type = 'playback'; } catch { /* ignore */ }
+    }
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       const ctx = new AC();
       const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -16; comp.knee.value = 18; comp.ratio.value = 6;
+      comp.threshold.value = -10; comp.knee.value = 16; comp.ratio.value = 5;
       comp.attack.value = 0.004; comp.release.value = 0.14;
       const master = ctx.createGain();
-      master.gain.value = this.muted ? 0 : 0.78;
+      master.gain.value = this.muted ? 0 : 1.0;
       comp.connect(master); master.connect(ctx.destination);
       this.ctx = ctx; this.comp = comp; this.master = master;
       // 預先產生 1.5 秒白噪音 buffer，供腳步、翻越、爆炸、風聲共用
@@ -46,9 +51,9 @@ export const Sound = {
       this.noiseBuf = buf;
       this.startAmbience();
     }
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx.state !== 'running') {
       this.ctx.resume().catch(() => {});
-      // iOS WebKit 解鎖：播放 1 個靜音樣本
+      // iOS WebKit 解鎖：播放 1 個靜音樣本喚醒硬體音訊輸出
       try {
         const s = this.ctx.createBufferSource();
         s.buffer = this.ctx.createBuffer(1, 1, 22050);
@@ -62,7 +67,7 @@ export const Sound = {
     this.muted = !!m;
     store.set(LS_MUTE, this.muted ? '1' : '0');
     if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(this.muted ? 0 : 0.78, this.ctx.currentTime, 0.04);
+      this.master.gain.setTargetAtTime(this.muted ? 0 : 1.0, this.ctx.currentTime, 0.04);
     }
     if (!this.muted) this.unlock();
   },
@@ -70,7 +75,10 @@ export const Sound = {
 
   /** 避免同類音效在極短時間內疊太多層 */
   ready(tag, minGap = 0.05) {
-    if (this.muted || !this.ctx || this.ctx.state !== 'running') return false;
+    if (this.muted) return false;
+    if (!this.ctx) this.unlock();
+    if (!this.ctx) return false;
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
     const now = this.ctx.currentTime;
     if ((this.cd[tag] || 0) > now) return false;
     this.cd[tag] = now + minGap;

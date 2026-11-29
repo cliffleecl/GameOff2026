@@ -76,6 +76,8 @@ export const View = {
     this.lastW = 0; this.lastH = 0;
     this.resize();
     const onResize = () => this.resize();
+    setTimeout(onResize, 120);
+    setTimeout(onResize, 450);
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', () => { this.resize(); setTimeout(onResize, 250); });
     window.visualViewport && window.visualViewport.addEventListener('resize', onResize);
@@ -86,8 +88,9 @@ export const View = {
     cv.addEventListener('webglcontextrestored', () => { this.ctxLost = false; this.resize(); this.paintFloor(); this.drawOverlay(); });
   },
   resize() {
-    const w = Math.round(this.cv?.clientWidth || window.innerWidth || 0);
-    const h = Math.round(this.cv?.clientHeight || window.innerHeight || 0);
+    if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+    const w = Math.round(Math.max(this.cv?.clientWidth || 0, window.innerWidth || 0));
+    const h = Math.round(Math.max(this.cv?.clientHeight || 0, window.innerHeight || 0));
     if (w < 2 || h < 2) return;   // iOS PWA 冷啟動瞬間視窗可能是 0×0，跳過以免算出 NaN 導致白畫面／黑畫面
     this.lastW = w; this.lastH = h;
     this.r.setSize(w, h, false);
@@ -831,8 +834,8 @@ export const View = {
 
   sync(dt, real) {
     if (this.ctxLost) return;
-    const cw = Math.round(this.cv?.clientWidth || window.innerWidth || 0);
-    const ch = Math.round(this.cv?.clientHeight || window.innerHeight || 0);
+    const cw = Math.round(Math.max(this.cv?.clientWidth || 0, window.innerWidth || 0));
+    const ch = Math.round(Math.max(this.cv?.clientHeight || 0, window.innerHeight || 0));
     if (cw >= 2 && ch >= 2 && (cw !== this.lastW || ch !== this.lastH)) this.resize();
     const Pd = Game.player, P = this.P, t = performance.now() / 1000;
     const [px, pz] = W2(Pd.x, Pd.y);
