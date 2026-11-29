@@ -9,6 +9,7 @@ import { Game } from './game.js';
 import { UI } from './ui.js';
 import { glowMaterial, zombieGeos, ZOMBIE_LOOK, playerGeos, ruinGeos, urbanGeos, compactCarGeo, skylineGeos, sandbagGeo, barrierGeo, rubbleGeo, scrapGeo, obstacleGeo, trapGeo, weedGeo, radioTowerGeo, partGeo, heliGeos } from './models.js';
 import { t as tr } from './i18n.js';
+import { Sound } from './audio.js';
 
 /** 風格化低面數材質：Phong（逐像素打光）讓手電筒光圈清楚；flatShading 呈現俐落切面 */
 const phong = o => new THREE.MeshPhongMaterial(Object.assign({ shininess: 4, specular: 0x101420, flatShading: true }, o));
@@ -720,6 +721,7 @@ export const View = {
 
   bindFX() {
     FX.hit = (z, dir) => {
+      Sound.hit();
       if (Feel.shake) this.shake = Math.max(this.shake, 0.12);
       if (!Feel.hitfx) return;
       const [wx, wz] = W2(z.x, z.y);
@@ -732,29 +734,35 @@ export const View = {
     };
     // 殭屍殺不死：跟丟你之後慢慢沉進地面散掉
     FX.despawn = z => { const o = this.zMap.get(z.id); if (!o) return; this.zMap.delete(z.id); o.alert.visible = false; this.corpses.push({ o, t: 0 }); };
+    FX.alert = () => Sound.alert();
     FX.stuck = () => {};
-    FX.vault = e => { if (Feel.hitfx) this.dustPuff(e.x, e.y, 4); };                 // 起跳：腳下揚起一點塵土
-    FX.boost = e => { if (Feel.hitfx) this.dustPuff(e.x, e.y, 9); this.lineKick = 1; }; // 落地：一圈塵土＋速度線開始
+    FX.vault = e => { if (Feel.hitfx) this.dustPuff(e.x, e.y, 4); Sound.vault(e === Game.player); }; // 起跳：腳下揚起一點塵土
+    FX.boost = e => { if (Feel.hitfx) this.dustPuff(e.x, e.y, 9); this.lineKick = 1; Sound.boost(); }; // 落地：一圈塵土＋速度線開始
+    FX.place = type => Sound.place(type);
+    FX.trap = () => Sound.trap();
+    FX.bait = () => Sound.bait();
     FX.hurt = () => {
+      Sound.hurt();
       if (Feel.shake) this.shake = Math.max(this.shake, 0.35);
       const f = document.getElementById('flash'); f.style.transition = 'none'; f.style.opacity = '1';
       requestAnimationFrame(() => { f.style.transition = 'opacity .45s'; f.style.opacity = '0'; });
     };
     FX.shove = () => { this.P.waveVis = 1; if (Feel.shake) this.shake = Math.max(this.shake, 0.2); };
-    FX.broke = () => { if (Feel.shake) this.shake = Math.max(this.shake, 0.18); };
-    FX.pickup = s => { this.burst(s.x, s.y, this.M.gold, 8, 2); UI.flashMat(); };   // 不跳文字：材料條閃一下就知道補了一格
-    FX.part = (p, n) => { this.burst(p.x, p.y, this.M.partM, 16, 3); if (n < CFG.PARTS.goal) UI.msg(tr('msg.part', { part: tr('part.' + ((n - 1) % 6)), n, goal: CFG.PARTS.goal })); if (Feel.slowmo) Game.slowT = 0.35; };
+    FX.pickup = s => { this.burst(s.x, s.y, this.M.gold, 8, 2); UI.flashMat(); Sound.pickup(); };   // 不跳文字：材料條閃一下就知道補了一格
+    FX.part = (p, n) => { this.burst(p.x, p.y, this.M.partM, 16, 3); Sound.part(n); if (n < CFG.PARTS.goal) UI.msg(tr('msg.part', { part: tr('part.' + ((n - 1) % 6)), n, goal: CFG.PARTS.goal })); if (Feel.slowmo) Game.slowT = 0.35; };
     FX.horde = (dir, warn) => {
       const d = this.dirName(dir);
       UI.alarm(tr(warn ? 'horde.warn' : 'horde.go', { dir: d }));
       UI.hordeDir = dir; UI.hordeFlash = warn ? CFG.HORDE.warn + 4 : 4;
+      Sound.horde(warn);
     };
-    FX.report = (n, lines, grew) => { UI.showReport(n, lines, grew); this.drawOverlay(); };
-    FX.broke = () => { if (Feel.shake) this.shake = Math.max(this.shake, 0.15); };
-    FX.evac = k => { UI.alarm(tr(k === 'start' ? 'evac.start' : 'evac.pickup')); if (Feel.shake) this.shake = 0.3; };
+    FX.report = (n, lines, grew) => { UI.showReport(n, lines, grew); this.drawOverlay(); Sound.evo(); };
+    FX.broke = () => { if (Feel.shake) this.shake = Math.max(this.shake, 0.15); Sound.broke(); };
+    FX.evac = k => { UI.alarm(tr(k === 'start' ? 'evac.start' : 'evac.pickup')); if (Feel.shake) this.shake = 0.3; Sound.evac(k); };
     FX.msg = m => UI.msg(m);
     // 結束：贏了先看直升機把你載走，輸了停一下再出結算
     FX.over = win => {
+      Sound.over(win);
       if (win) { this.boarded = true; this.heliLeaveT = 0; }
       clearTimeout(this.overTimer); this.overTimer = setTimeout(() => UI.over(win), win ? 2800 : 900);
     };
@@ -836,6 +844,7 @@ export const View = {
     const S = CFG.PLAYER, sk = Pd.shoveT > 0 ? 1 - Pd.shoveT / S.shoveTime : 1;
     // 跑步擺手擺腳；推開時雙手往前推；翻越時收腿
     const spd = Math.hypot(Pd.vx, Pd.vy);
+    Sound.tick(real, { phase: Game.phase, spotted: Game.spotted, evac: Game.evac, moving: spd > 0.5 && !this.boarded, boost: Pd.boostT > 0, vaulting: Pd.vaulting });
     P.runPh += real * (4 + spd * 4);
     const sw = Math.min(1, spd / 2) * Math.sin(P.runPh) * 0.9;
     P.legL.rotation.x = Pd.vaulting ? -1.1 : sw; P.legR.rotation.x = Pd.vaulting ? -0.4 : -sw;

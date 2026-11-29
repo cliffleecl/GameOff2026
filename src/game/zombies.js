@@ -221,6 +221,7 @@ Object.assign(Game, {
     if (s.type === 'trap') {
       const T = CFG.BUILD.trap;
       z.stun = Math.max(z.stun, T.stun); z.slow = T.slowTime; z.flash = 0.15; this.period.snared++;
+      FX.trap(z);
       if (--s.uses <= 0) Grid.remove(c);
     } else if (s.type === 'bait' && z.baitSeen[c] !== 2) this.eatBait(z, c);
   },
@@ -229,6 +230,7 @@ Object.assign(Game, {
     z.baitSeen[c] = 2; z.baitT = -1;
     if (!s || s.type !== 'bait') return;
     z.stun = CFG.BUILD.bait.stall; this.period.baited++;
+    FX.bait(z);
     // 被肉引走的遊蕩殭屍、守衛會留在這一帶晃（守衛就這樣離開崗位了）
     if (z.mode === 'wander' || z.mode === 'ambush') { z.mode = 'wander'; z.home = c; z.roam = -1; z.guard = false; }
   },

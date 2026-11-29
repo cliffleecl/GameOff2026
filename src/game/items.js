@@ -38,6 +38,7 @@ Object.assign(Game, {
       if (tc < 0) { FX.msg(t('msg.noThrow')); return false; }
       Grid.place(tc, 'bait'); const b = Grid.cells[tc]; b.from = { x: P.x, y: P.y }; b.t0 = this.time;
       this.materials -= cost; this.stats.items++;
+      FX.place('bait');
       for (const z of this.zombies) z.repath = 0;
       return true;
     }
@@ -82,6 +83,7 @@ Object.assign(Game, {
       }
       if (bumped && Feel.hitstop) this.hitstop = Math.max(this.hitstop, 0.05);
     }
+    FX.place(type);
     for (const z of this.zombies) { z.repath = 0; resolve(z); }
     return true;
   },

@@ -7,6 +7,7 @@ import { View } from './view.js';
 import { I18N, LANGS, t, guessLang } from './i18n.js';
 import { ICONS } from './icons.js';
 import { buildHowto, HOWTO_PAGES } from './howto.js';
+import { Sound } from './audio.js';
 
 const LS_LANG = 'bs-lang';
 const store = {   // localStorage 可能被擋（無痕、iframe），讀寫都包起來
@@ -23,7 +24,7 @@ export const UI = {
     const $ = id => document.getElementById(id);
     for (const id of ['pbar', 'pfill', 'mfill', 'mseg', 'vTime', 'ticker', 'report', 'rTitle', 'rBody', 'builds', 'minimap', 'arPart', 'arRadio',
                       'evac', 'brainFill', 'brainStat', 'sParts', 'title', 'howto', 'result', 'btnStart', 'btnHow', 'btnLang', 'btnHowBack',
-                      'btnAgain', 'btnMenu', 'resTitle', 'resTag', 'resStats', 'resComp', 'hwPages', 'hwTabs', 'hwDots', 'hwPrev', 'hwNext']) this.el[id] = $(id);
+                      'btnAgain', 'btnMenu', 'btnMute', 'resTitle', 'resTag', 'resStats', 'resComp', 'hwPages', 'hwTabs', 'hwDots', 'hwPrev', 'hwNext']) this.el[id] = $(id);
     const e = this.el;
     // 圖示：data-icon="clock" → 換成 SVG
     for (const i of document.querySelectorAll('[data-icon]')) i.innerHTML = ICONS[i.dataset.icon];
@@ -33,22 +34,32 @@ export const UI = {
     const segs = Math.round(CFG.MAX_MATERIALS / CFG.ITEM_COST);
     e.mseg.innerHTML = '<i></i>'.repeat(Math.max(0, segs - 1));
 
+    // 音效初始化與靜音開關
+    Sound.init();
+    const syncMute = () => {
+      if (!e.btnMute) return;
+      e.btnMute.classList.toggle('muted', Sound.muted);
+      e.btnMute.querySelector('.ico').innerHTML = ICONS[Sound.muted ? 'soundOff' : 'soundOn'];
+    };
+    syncMute();
+    e.btnMute && e.btnMute.addEventListener('click', () => { Sound.toggle(); syncMute(); Sound.click(); });
+
     e.builds.addEventListener('pointerdown', ev => { const b = ev.target.closest('.bld'); if (b) { ev.preventDefault(); Game.drop(b.dataset.b); this.sync(); } });
-    e.btnStart.addEventListener('click', () => this.start());
+    e.btnStart.addEventListener('click', () => { Sound.click(); this.start(); });
     // 如何遊玩：分頁（上方分頁籤、下方上一頁／下一頁；最後一頁的「下一頁」變成「開始遊戲」）
     buildHowto(e.hwPages, e.hwTabs, e.hwDots);
-    e.btnHow.addEventListener('click', () => { this.howPage = 0; this.show('howto'); });
-    e.btnHowBack.addEventListener('click', () => this.show('title'));
-    e.hwTabs.addEventListener('click', ev => { const b = ev.target.closest('.hw-tab'); if (b) this.setHowPage(+b.dataset.k); });
-    e.hwPrev.addEventListener('click', () => this.stepHow(-1));
-    e.hwNext.addEventListener('click', () => this.stepHow(1));
+    e.btnHow.addEventListener('click', () => { Sound.click(); this.howPage = 0; this.show('howto'); });
+    e.btnHowBack.addEventListener('click', () => { Sound.click(); this.show('title'); });
+    e.hwTabs.addEventListener('click', ev => { const b = ev.target.closest('.hw-tab'); if (b) { Sound.click(); this.setHowPage(+b.dataset.k); } });
+    e.hwPrev.addEventListener('click', () => { Sound.click(); this.stepHow(-1); });
+    e.hwNext.addEventListener('click', () => { Sound.click(); this.stepHow(1); });
     // 手機：左右滑動換頁
     let sx = null;
     e.hwPages.addEventListener('pointerdown', ev => { sx = ev.clientX; });
     e.hwPages.addEventListener('pointerup', ev => { if (sx !== null && Math.abs(ev.clientX - sx) > 50) this.stepHow(ev.clientX < sx ? 1 : -1); sx = null; });
-    e.btnLang.addEventListener('click', () => this.setLang(LANGS[(LANGS.indexOf(I18N.lang) + 1) % LANGS.length]));
-    e.btnAgain.addEventListener('click', () => this.restart(true));
-    e.btnMenu.addEventListener('click', () => this.restart(false));
+    e.btnLang.addEventListener('click', () => { Sound.click(); this.setLang(LANGS[(LANGS.indexOf(I18N.lang) + 1) % LANGS.length]); });
+    e.btnAgain.addEventListener('click', () => { Sound.click(); this.restart(true); });
+    e.btnMenu.addEventListener('click', () => { Sound.click(); this.restart(false); });
 
     this.setLang(store.get(LS_LANG) || guessLang(navigator.language));
     this.sizeMinimap();
@@ -59,6 +70,7 @@ export const UI = {
   show(which) {
     for (const k of ['title', 'howto', 'result']) this.el[k].classList.toggle('hide', k !== which);
     document.body.classList.toggle('menu', !!which);       // 選單開著時藏 HUD、道具按鈕、搖桿
+    document.body.classList.toggle('howto', which === 'howto');
     this.screen = which;
     if (which === 'howto') this.setHowPage(this.howPage || 0);
   },

@@ -17,6 +17,13 @@
   /* ---------- HUD：零件、時間、屍腦，置中、大小一樣、只用圖示 ---------- */
   #hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 0;display:flex;gap:8px;justify-content:center;pointer-events:none}
   .pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;height:38px;width:150px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px}
+  #btnMute{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 10px);z-index:15;
+           width:38px;height:38px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;
+           background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+  #btnMute.muted{color:var(--dim);opacity:.7}
+  #btnMute:hover{border-color:var(--shift)}
+  body.howto #btnMute{display:none}
+  body:not(.touch) #btnMute{top:12px;right:14px;width:44px;height:44px}
   #sParts{gap:4px}
   .slot{width:18px;height:18px;color:rgba(160,170,200,.35);transition:color .3s, transform .3s}
   .slot.on{color:var(--part);filter:drop-shadow(0 0 4px rgba(95,224,255,.8));transform:scale(1.1)}
