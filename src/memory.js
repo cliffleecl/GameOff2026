@@ -51,8 +51,7 @@ export const Memory = {
     const ts = this.wTurn[0] + this.wTurn[1] + this.wTurn[2];
     for (let k = 0; k < 3; k++) this.turn[k] = this.turn[k] * M.fleeDecay + (ts > 0.5 ? this.wTurn[k] / ts : 0);
     this.lead = Math.min(M.leadMax, this.lead * 0.8 + M.leadBase + M.leadPerEscape * this.wEscape);
-    // 被陷阱夾越多次，屍群越認得陷阱；被誘餌騙越多次，越能識破誘餌（認的是「這種東西」，不是某一格）
-    this.trapAware = Math.min(M.evo.trapMax, this.trapAware + M.evo.trapLearn * p.snared);
+    // 被誘餌騙越多次，全體殭屍越能識破誘餌（陷阱則只由繞路型認得並繞開）
     this.baitWise = Math.min(M.evo.baitMax, this.baitWise + M.evo.baitLearn * p.baited);
     this.evolve(p);
     const blur = new Float32Array(N);
@@ -72,6 +71,5 @@ export const Memory = {
   },
 };
 
-/** 陷阱學習全屍群即時生效：屍群認得的比例一上升，場上的殭屍（包括遊蕩的）立刻跟著變聰明。
- *  繞路型天生繞開；盲衝型只學得到一半。 */
-export function knowsTrap(z) { return z.type === 'pathfinder' || z.trapRoll < Memory.trapAware * (z.type === 'rusher' ? 0.5 : 1); }
+/** 只有繞路型認得並繞開陷阱（盲衝、拆除、跑酷不會學會避開陷阱） */
+export function knowsTrap(z) { return z.type === 'pathfinder'; }

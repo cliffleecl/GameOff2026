@@ -39,7 +39,6 @@ Object.assign(Game, {
     if (s.vaults >= 1) out.push({ t: t('rep.vault', { n: s.vaults }) });
     if (s.snared + s.losEsc >= 1) out.push({ t: t('rep.path', { a: s.snared, c: s.losEsc }) });
     if (s.dodged >= 1) out.push({ t: t('rep.dodged', { n: s.dodged }) });
-    if (s.snared >= 2) out.push({ t: t('rep.trapAware', { p: pct(Math.min(CFG.MEMORY.evo.trapMax, Memory.trapAware + CFG.MEMORY.evo.trapLearn * s.snared)) }) });
     if (s.baited >= 2) out.push({ t: t('rep.baitRate', { p: pct(CFG.BUILD.bait.chance * (1 - Math.min(CFG.MEMORY.evo.baitMax, Memory.baitWise + CFG.MEMORY.evo.baitLearn * s.baited))) }) });
     // 行為學習（沿用 v3）
     const zoneSum = arr => { const z = {}; let t = 0; for (let i = 0; i < N; i++) if (arr[i]) { const k = this.zoneName(i); z[k] = (z[k] || 0) + arr[i]; t += arr[i]; } return [Object.entries(z).sort((a, b) => b[1] - a[1])[0], t]; };

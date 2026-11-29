@@ -60,26 +60,12 @@ describe('全屍群學習（即時生效）', () => {
     for (let k = 0; k < 30; k++) Memory.commit(period({ baited: 5 }), 0);
     expect(Memory.baitWise).toBe(E.baitMax);
   });
-  it('陷阱夾越多，認得陷阱越多，上限 trapMax', () => {
+  it('只有繞路型會認得並繞開陷阱，其他類型不會全體學會', () => {
     Game.reset();
-    Memory.commit(period({ snared: 3 }), 0);
-    expect(Memory.trapAware).toBeCloseTo(E.trapLearn * 3);
-    for (let k = 0; k < 30; k++) Memory.commit(period({ snared: 5 }), 0);
-    expect(Memory.trapAware).toBe(E.trapMax);
-  });
-
-  it('knowsTrap：繞路型天生認得；盲衝只學到一半；其他照 trapRoll', () => {
-    Memory.trapAware = 0.6;
+    for (let k = 0; k < 10; k++) Memory.commit(period({ snared: 5 }), 0);
     expect(knowsTrap({ type: 'pathfinder', trapRoll: 0.99 })).toBe(true);
-    expect(knowsTrap({ type: 'vaulter', trapRoll: 0.5 })).toBe(true);
-    expect(knowsTrap({ type: 'vaulter', trapRoll: 0.7 })).toBe(false);
-    expect(knowsTrap({ type: 'rusher', trapRoll: 0.29 })).toBe(true);
-    expect(knowsTrap({ type: 'rusher', trapRoll: 0.31 })).toBe(false);
-  });
-
-  it('學習不是出生時決定：trapAware 上升，同一隻殭屍立刻變聰明', () => {
-    const z = { type: 'breaker', trapRoll: 0.4 };
-    Memory.trapAware = 0.2; expect(knowsTrap(z)).toBe(false);
-    Memory.trapAware = 0.5; expect(knowsTrap(z)).toBe(true);
+    expect(knowsTrap({ type: 'vaulter', trapRoll: 0 })).toBe(false);
+    expect(knowsTrap({ type: 'breaker', trapRoll: 0 })).toBe(false);
+    expect(knowsTrap({ type: 'rusher', trapRoll: 0 })).toBe(false);
   });
 });
