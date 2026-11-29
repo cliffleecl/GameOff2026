@@ -98,7 +98,7 @@ Object.assign(Game, {
         const i = idx(x, y), c = Grid.cells[i];
         if (!c || c.type !== 'bait' || z.baitSeen[i] || Math.hypot(x - zx, y - zy) > B.lure) continue;
         z.baitSeen[i] = 1;
-        const chance = B.chance * (1 - Memory.baitWise) * (z.def.baitMul || 1);
+        const chance = B.chance * (1 - Memory.baitWise);
         if (Math.random() < chance) { z.baitT = i; z.repath = 0; z.lastSeen = null; z.waiting = false; return; }
       }
   },
@@ -187,7 +187,8 @@ Object.assign(Game, {
     if (onObs && !z.vaulting) FX.vault(z);
     z.vaulting = onObs;
     const sp = z.def.speed * (z.slow > 0 ? CFG.BUILD.trap.slow : 1) * (onObs ? z.def.vaultSlow : 1) * (z.mode === 'wander' ? CFG.WANDER.speedMul : 1);
-    steer(z, dx / d, dy / d, sp, z.type === 'vaulter' ? 9 : 6, dt);
+    const turn = z.def.turn || (z.type === 'vaulter' ? 9 : 6);
+    steer(z, dx / d, dy / d, sp, turn, dt);
     if (Math.hypot(z.mvx, z.mvy) > 0.1) z.dir = Math.atan2(z.mvy, z.mvx);
     z.moving = true;
     resolve(z);

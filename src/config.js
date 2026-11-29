@@ -32,7 +32,7 @@ export const CFG = {
    * 名稱在 i18n.js（z.rusher…）：盲衝、繞路、拆除、跑酷 */
   ZOMBIE: {
     rusher:     { speed: 2.8,  radius: 0.3,  dmg: 4, scale: 1,    sight: 12 },                       // 比你稍慢，但只照視線直衝、會卡在障礙前
-    pathfinder: { speed: 3.0,  radius: 0.3,  dmg: 4, scale: 1, baitMul: 0.3 },                      // 比盲衝快；會繞路、預判、繞開陷阱、不太上誘餌的當
+    pathfinder: { speed: 2.65, radius: 0.3,  dmg: 4, scale: 1,    turn: 3.6 },                       // 會繞路、預判包抄、繞開陷阱；弱點：直線較慢、轉向慣性大，怕急轉折返
     breaker:    { speed: 1.8,  radius: 0.4,  dmg: 5, scale: 1.3,  wallDps: 26, wallCost: 4 },        // 弱點：很慢；強項：拆障礙、攻擊稍高
     vaulter:    { speed: 3.5,  radius: 0.26, dmg: 3, scale: 0.75, vaultSlow: 0.85, vaultCost: 1.2 },  // 弱點：不會預判、攻擊低、會踩陷阱；強項：最快、會翻障礙
   },
