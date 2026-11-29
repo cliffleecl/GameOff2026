@@ -31,3 +31,8 @@ import { Grid } from './grid.js';
 import { Memory } from './memory.js';
 import { I18N } from './i18n.js';
 window.BS = { CFG, Game, Grid, Memory, View, UI, I18N };
+
+// PWA：讓手機「加入主畫面」後以全螢幕獨立視窗啟動（僅在 http/https 環境註冊，不影響離線或 iframe）
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
