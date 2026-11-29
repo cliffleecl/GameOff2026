@@ -33,7 +33,7 @@ export const Memory = {
     this.lastShare = this.share();
     w.breaker = Math.min(E.max.breaker, w.breaker + E.blockToBreaker * p.stuck + E.placedToBreaker * p.placed);       // 障礙 → 拆除
     w.vaulter = Math.min(E.max.vaulter, w.vaulter + E.vaultToVaulter * p.vaults);                                      // 翻越 → 跑酷
-    w.pathfinder = Math.min(E.max.pathfinder, w.pathfinder + E.baitToPath * p.baited + E.losToPath * p.losEsc + E.trapToPath * p.snared);   // 誘餌、躲廢墟、陷阱 → 繞路
+    w.pathfinder = Math.min(E.max.pathfinder, w.pathfinder + E.losToPath * p.losEsc + E.trapToPath * p.snared);         // 躲廢墟、陷阱 → 繞路（誘餌靠全體 baitWise 識破）
     if (p.stuck + p.vaults + p.snared + p.baited + p.losEsc > 0) w.rusher = Math.max(E.rusherMin, w.rusher - E.rusherDecay);
   },
   commit(p, obstacles) {

@@ -51,7 +51,7 @@ export const View = {
     // 角色身上的暖光：看得清自己，背後貼身的殭屍也看得到
     this.pLight = new THREE.PointLight(0xffb478, 1.55, 5.5, 1.3); this.scene.add(this.pLight);
     // 營火：無線電據點的照明，標題畫面和遊戲中一眼就找得到據點（固定位置、會閃爍）
-    this.fireLight = new THREE.PointLight(0xff8830, 4.0, 13, 1.1); this.scene.add(this.fireLight);
+    this.fireLight = new THREE.PointLight(0xff8830, 2.5, 9.5, 1.3); this.scene.add(this.fireLight);
     // 即時光源只留這 5 個（環境、月光、手電筒、身邊暖光、營火）：每多一個光源，每個像素都要多算一次，手機最吃這個。
     // 無線電燈光、直升機探照燈改用「地面發光貼圖」假裝，看起來差不多、幾乎不花效能。
     const gc = document.createElement('canvas'); gc.width = gc.height = 64; const gg = gc.getContext('2d');
@@ -103,7 +103,7 @@ export const View = {
   makeArena() {
     // 地板：整張地圖一張貼圖（每局重畫，見 paintFloor），不會有重複貼圖的感覺
     this.floorCv = document.createElement('canvas'); this.floorCv.width = C * 32; this.floorCv.height = R * 32;
-    this.floorTex = new THREE.CanvasTexture(this.floorCv); this.floorTex.anisotropy = 4;
+    this.floorTex = new THREE.CanvasTexture(this.floorCv); this.floorTex.generateMipmaps = false; this.floorTex.minFilter = THREE.LinearFilter;
     // 地板切細讓點光源照明平滑，地面本身不需 flatShading
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(C, R, C, R), new THREE.MeshPhongMaterial({ map: this.floorTex, shininess: 0, specular: 0x000000 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; this.scene.add(floor);
@@ -332,10 +332,11 @@ export const View = {
     inst(E.rubble, rub, false);
     inst(E.bush, bushes, false);
 
-    // 雜草：從裂縫和牆邊長出來
+    // 雜草：從裂縫和廢墟腳邊長出來（避開營火與無線電周圍）
     const weeds = [];
     for (let i = 0; i < N; i++) {
       if (Grid.rock[i] || Grid.low[i] || hash01(i, 41) > 0.16) continue;
+      if (Math.hypot(ix(i) + 0.5 - RADIO.x, iy(i) + 0.5 - RADIO.y) < 3.5) continue;
       const [x, z] = W2(ix(i) + hash01(i, 42), iy(i) + hash01(i, 43));
       weeds.push({ pos: new THREE.Vector3(x, 0, z), rot: hash01(i, 44) * 6.28, scale: new THREE.Vector3(1, 1, 1).multiplyScalar(0.7 + hash01(i, 45) * 0.8),
         col: new THREE.Color().setHSL(0.26 + hash01(i, 46) * 0.06, 0.32, 0.28 + hash01(i, 47) * 0.1) });
@@ -477,7 +478,7 @@ export const View = {
     const slots = [[0.3, 0.55, -0.25], [-0.35, 0.5, -0.1], [0, 0.5, 0.15], [-0.4, 0.5, 0.25], [0.35, 0.52, 0.25], [-0.05, 0.5, -0.3]];
     this.radioParts = slots.map((p, k) => { const m = new THREE.Mesh(partGeo(k), this.zMat); m.position.set(...p); m.scale.setScalar(0.75); m.visible = false; g.add(m); return m; });
     const [x, z] = W2(RADIO.x, RADIO.y); g.position.set(x, 0, z); this.scene.add(g);
-    this.rGlow = this.glowDecal(0xff5040, 7); this.rGlow.position.set(x + 0.28, 0.04, z);
+    this.rGlow = this.glowDecal(0xff5040, 4.8); this.rGlow.position.set(x + 0.3, 0.04, z);
     this.makeFire(x - 1.6, z + 0.9);
   },
   /** 營火：木柴＋火焰（加法混合的錐體，會跳動）＋火星＋地面光暈＋一個真光源（fireLight） */
@@ -492,34 +493,32 @@ export const View = {
       const a = k / 8 * Math.PI * 2, s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.1, 0), stone);
       s.position.set(Math.cos(a) * 0.45, 0.06, Math.sin(a) * 0.45); s.rotation.set(a, a * 2, 0); g.add(s);
     }
-    // 燒紅的炭火核心（讓火堆底部本身發亮，不會暗暗的）
-    const coals = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 7), new THREE.MeshBasicMaterial({ color: 0xff5a18, fog: false }));
-    coals.scale.set(1.2, 0.38, 1.2); coals.position.y = 0.08; g.add(coals);
+    // 燒紅的炭火核心（溫和發光）
+    const coals = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 7), new THREE.MeshBasicMaterial({ color: 0xd94816, fog: false }));
+    coals.scale.set(1.15, 0.32, 1.15); coals.position.y = 0.07; g.add(coals);
     const flame = (col, r, h) => {
       const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7, 1, true),
-        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.82, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
       m.position.y = 0.12 + h / 2; g.add(m); return m;
     };
-    const flames = [flame(0xff5210, 0.34, 0.96), flame(0xff9a28, 0.24, 0.74), flame(0xfff0a8, 0.13, 0.50)];
-    const embers = Array.from({ length: 12 }, () => {
-      const m = new THREE.Mesh(this.G.part, new THREE.MeshBasicMaterial({ color: 0xffc048, transparent: true, fog: false }));
+    const flames = [flame(0xff5a14, 0.29, 0.82), flame(0xff9a28, 0.20, 0.64), flame(0xffe68a, 0.11, 0.42)];
+    const embers = Array.from({ length: 10 }, () => {
+      const m = new THREE.Mesh(this.G.part, new THREE.MeshBasicMaterial({ color: 0xffb848, transparent: true, fog: false }));
       m.userData = { t: Math.random(), a: Math.random() * 6.283, r: 0, w: 1 }; g.add(m); return m;
     });
     this.scene.add(g);
-    const glow = this.glowDecal(0xff7420, 9.0); glow.position.set(x, 0.045, z);
-    const hot = this.glowDecal(0xffcc66, 2.8); hot.position.set(x, 0.05, z);
-    this.fireLight.position.set(x, 1.25, z);
-    this.fire = { g, coals, flames, embers, glow, hot };
+    const glow = this.glowDecal(0xff7824, 6.8); glow.position.set(x, 0.045, z);
+    this.fireLight.position.set(x, 1.15, z);
+    this.fire = { g, coals, flames, embers, glow };
   },
   updateFire(real, t) {
     const F = this.fire, n = Math.sin(t * 11) * 0.5 + Math.sin(t * 17.3) * 0.3 + Math.sin(t * 5.1) * 0.2;   // 不規則的閃爍
     F.flames.forEach((m, k) => {
-      const s = 1 + n * 0.13 * (k + 1), h = m.geometry.parameters.height;
+      const s = 1 + n * 0.12 * (k + 1), h = m.geometry.parameters.height;
       m.scale.set(1 - n * 0.05, s, 1 - n * 0.05); m.rotation.y = t * (1 + k) * 0.7; m.position.y = 0.12 + h * s / 2;
     });
-    this.fireLight.intensity = 4.0 + n * 0.85;
-    F.glow.material.opacity = 0.62 + n * 0.12;
-    F.hot.material.opacity = 0.75 + n * 0.14;
+    this.fireLight.intensity = 2.5 + n * 0.45;
+    F.glow.material.opacity = 0.38 + n * 0.07;
     for (const e of F.embers) {
       const u = e.userData; u.t += real * 0.7;
       if (u.t > 1) { u.t = 0; u.a = Math.random() * 6.283; u.r = Math.random() * 0.2; u.w = 0.5 + Math.random(); }

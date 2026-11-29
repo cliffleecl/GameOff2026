@@ -23,12 +23,15 @@ describe('族群進化對應', () => {
     expect(Memory.weights.breaker).toBe(E.start.breaker);
   });
 
-  it('陷阱、誘餌、躲廢墟 → 繞路型變多', () => {
-    for (const k of ['snared', 'baited', 'losEsc']) {
+  it('陷阱、躲廢墟 → 繞路型變多；誘餌不額外增加繞路型', () => {
+    for (const k of ['snared', 'losEsc']) {
       Memory.reset();
       Memory.evolve(period({ [k]: 10 }));
       expect(Memory.weights.pathfinder, k).toBeGreaterThan(E.start.pathfinder);
     }
+    Memory.reset();
+    Memory.evolve(period({ baited: 10 }));
+    expect(Memory.weights.pathfinder).toBe(E.start.pathfinder);
   });
 
   it('有用招 → 盲衝變少，但不低於下限', () => {
@@ -42,7 +45,7 @@ describe('族群進化對應', () => {
   });
 
   it('各型權重有上限', () => {
-    for (let k = 0; k < 100; k++) Memory.evolve(period({ stuck: 50, vaults: 50, baited: 50 }));
+    for (let k = 0; k < 100; k++) Memory.evolve(period({ stuck: 50, vaults: 50, snared: 50 }));
     expect(Memory.weights.breaker).toBe(E.max.breaker);
     expect(Memory.weights.vaulter).toBe(E.max.vaulter);
     expect(Memory.weights.pathfinder).toBe(E.max.pathfinder);
@@ -50,6 +53,13 @@ describe('族群進化對應', () => {
 });
 
 describe('全屍群學習（即時生效）', () => {
+  it('誘餌用越多，全體殭屍越能識破誘餌，上限 baitMax', () => {
+    Game.reset();
+    Memory.commit(period({ baited: 3 }), 0);
+    expect(Memory.baitWise).toBeCloseTo(E.baitLearn * 3);
+    for (let k = 0; k < 30; k++) Memory.commit(period({ baited: 5 }), 0);
+    expect(Memory.baitWise).toBe(E.baitMax);
+  });
   it('陷阱夾越多，認得陷阱越多，上限 trapMax', () => {
     Game.reset();
     Memory.commit(period({ snared: 3 }), 0);

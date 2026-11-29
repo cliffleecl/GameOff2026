@@ -367,12 +367,7 @@ const ART = {
     ${dustPuff(162, 204)}${dustPuff(292, 204)}
     <!-- 右：落地衝刺＋速度線＋手電筒光束 -->
     ${speedLines(300, 198, 5)}
-    ${figure('player', 324, 204, { s: 1.18, run: 1, torch: true })}
-    <!-- 加速標籤 -->
-    <g transform="translate(278 62)">
-      <rect x="0" y="0" width="96" height="24" rx="12" fill="rgba(233,119,59,.18)" stroke="#eb7a3c" stroke-width="1.3"/>
-      <text x="48" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="#ffd2a8" font-family="sans-serif">BOOST  ×1.3</text>
-    </g>`),
+    ${figure('player', 324, 204, { s: 1.18, run: 1, torch: true })}`),
 
   // 3. 道具：頂部材料箱條 + 三張道具情境卡
   items: () => {
@@ -420,7 +415,7 @@ const ART = {
     const rows = [
       { k: 'breaker', y: 74, col: COL.breaker, left: `${barrier(22, 48, 42)}` },
       { k: 'vaulter', y: 146, col: COL.vaulter, left: `<g transform="translate(12 48) scale(.62)">${sandbags(0, 0, 3, 2)}</g><path d="M18 28 Q42 -2 68 24" stroke="#5fe0ff" stroke-width="2.4" stroke-dasharray="4 4" fill="none"/>` },
-      { k: 'pathfinder', y: 218, col: COL.pathfinder, left: `<g transform="translate(26 44) scale(.65)">${trap(0, 0)}</g><g transform="translate(64 44) scale(.65)">${meat(0, 0, false)}</g>` },
+      { k: 'pathfinder', y: 218, col: COL.pathfinder, left: `<g transform="translate(28 46) scale(.68)">${trap(0, 0)}</g><g transform="translate(56 14)"><rect x="0" y="6" width="26" height="28" rx="3" fill="#464d66" stroke="#252a3a" stroke-width="1.4"/><path d="M5 6V0M12 6V2M20 6V1" stroke="#7d86a3" stroke-width="1.6"/><path d="M4 16l8 5 6 -3" stroke="#1e2230" stroke-width="1.4" fill="none"/></g>` },
     ];
     return svg(`<rect width="420" height="292" rx="16" fill="url(#hwSky)"/>
       <!-- 頂部：屍腦進度條 -->

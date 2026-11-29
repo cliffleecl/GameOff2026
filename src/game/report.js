@@ -37,7 +37,7 @@ Object.assign(Game, {
     const pct = v => Math.round(v * 100) + '%';
     if (s.stuck + s.placed >= 2) out.push({ t: t('rep.stuck', { n: s.stuck }) });
     if (s.vaults >= 1) out.push({ t: t('rep.vault', { n: s.vaults }) });
-    if (s.snared + s.baited + s.losEsc >= 1) out.push({ t: t('rep.path', { a: s.snared, b: s.baited, c: s.losEsc }) });
+    if (s.snared + s.losEsc >= 1) out.push({ t: t('rep.path', { a: s.snared, c: s.losEsc }) });
     if (s.dodged >= 1) out.push({ t: t('rep.dodged', { n: s.dodged }) });
     if (s.snared >= 2) out.push({ t: t('rep.trapAware', { p: pct(Math.min(CFG.MEMORY.evo.trapMax, Memory.trapAware + CFG.MEMORY.evo.trapLearn * s.snared)) }) });
     if (s.baited >= 2) out.push({ t: t('rep.baitRate', { p: pct(CFG.BUILD.bait.chance * (1 - Math.min(CFG.MEMORY.evo.baitMax, Memory.baitWise + CFG.MEMORY.evo.baitLearn * s.baited))) }) });
