@@ -10,8 +10,9 @@ const store = {
 export const Sound = {
   ctx: null, master: null, comp: null, noiseBuf: null,
   muted: false, unlocked: false,
-  cd: {}, stepT: 0, pulseT: 0, pulseStep: 0,
-  amb: null,   // 持續的夜晚氛圍風聲與低頻底噪
+  cd: {}, stepT: 0,
+  amb: null,   // BGM 載入前的夜晚氛圍墊底
+  bgm: { loaded: false, mode: null, tracks: {} },   // 'main' (NightChase) / 'evac' (Escape)
 
   init() {
     this.muted = store.get(LS_MUTE) === '1';
@@ -60,6 +61,7 @@ export const Sound = {
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       this.noiseBuf = buf;
       this.startAmbience();
+      this.loadBgm();
     }
     if (this.ctx.state !== 'running') {
       this.ctx.resume().catch(() => {});
@@ -71,6 +73,30 @@ export const Sound = {
       } catch { /* ignore */ }
     }
     this.unlocked = true;
+  },
+
+  /** 非同步載入兩首 BGM（用 Web Audio 解碼：支援 iOS 音量淡入淡出＋無縫循環） */
+  loadBgm() {
+    if (this.bgm.loading || !this.ctx || typeof fetch !== 'function') return;
+    this.bgm.loading = true;
+    const loadOne = async (key, url) => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const arr = await res.arrayBuffer();
+        const buf = await this.ctx.decodeAudioData(arr);
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0;
+        gain.connect(this.master);   // BGM 不經壓縮器直接進 master，避免跟音效互相壓音量
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf; src.loop = true;
+        src.connect(gain); src.start(0);
+        this.bgm.tracks[key] = { src, gain };
+        this.bgm.loaded = true;
+      } catch { /* 載入失敗時退回原本氛圍音 */ }
+    };
+    loadOne('main', './audio/night-chase.mp3');
+    loadOne('evac', './audio/escape.mp3');
   },
 
   setMuted(m) {
@@ -132,56 +158,39 @@ export const Sound = {
     src.start(t0, Math.random() * 0.8); src.stop(t0 + dur + 0.03);
   },
 
-  /* ---------------- 夜晚氛圍與動態張力脈動 ---------------- */
+  /* ---------------- 夜晚氛圍（BGM 載入前墊底） ---------------- */
   startAmbience() {
     const ctx = this.ctx;
-    // 夜晚廢墟微風（低通濾波噪音）
     const wind = ctx.createBufferSource();
     wind.buffer = this.noiseBuf; wind.loop = true;
     const wf = ctx.createBiquadFilter();
-    wf.type = 'lowpass'; wf.frequency.value = 260; wf.Q.value = 0.9;
-    const wg = ctx.createGain(); wg.gain.value = 0.045;
+    wf.type = 'lowpass'; wf.frequency.value = 240; wf.Q.value = 0.9;
+    const wg = ctx.createGain(); wg.gain.value = 0.032;
     wind.connect(wf); wf.connect(wg); wg.connect(this.comp);
     wind.start();
-
-    // 低沉暗黑底音（雙微失諧三角波）
-    const d1 = ctx.createOscillator(), d2 = ctx.createOscillator();
-    d1.type = 'triangle'; d1.frequency.value = 55;     // A1
-    d2.type = 'sine';     d2.frequency.value = 55.4;
-    const df = ctx.createBiquadFilter(); df.type = 'lowpass'; df.frequency.value = 140;
-    const dg = ctx.createGain(); dg.gain.value = 0.03;
-    d1.connect(df); d2.connect(df); df.connect(dg); dg.connect(this.comp);
-    d1.start(); d2.start();
-    this.amb = { wf, wg, dg };
+    this.amb = { wf, wg };
   },
 
-  /** 每幀更新：氛圍濾波、緊張脈動節拍、角色腳步聲 */
+  /** 每幀更新：BGM 狀態交叉淡入淡出、角色腳步聲 */
   tick(real, { phase, spotted, evac, moving, boost, vaulting }) {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
-    // 氛圍隨狀態微調（撤離與追逐時張力拉高）
-    if (this.amb) {
-      const tense = phase === 'play' ? (evac === 'active' || evac === 'pickup' ? 1 : spotted ? 0.65 : 0.2) : 0.15;
-      this.amb.wf.frequency.setTargetAtTime(220 + tense * 240, t, 0.4);
-      this.amb.wg.gain.setTargetAtTime(0.038 + tense * 0.025, t, 0.4);
-      this.amb.dg.gain.setTargetAtTime(0.025 + tense * 0.035, t, 0.4);
+    const isEvac = phase === 'play' && (evac === 'active' || evac === 'pickup');
+    const trMain = this.bgm.tracks.main, trEvac = this.bgm.tracks.evac;
+    // BGM 音量：標題／潛行偏低，開始追逐拉高，30 秒撤離切到 Escape.mp3，結算淡低
+    if (trMain || trEvac) {
+      const wantEvac = isEvac && !!trEvac;
+      const mainVol = wantEvac ? 0 : phase === 'over' ? 0.14 : phase === 'title' ? 0.24 : spotted ? 0.36 : 0.28;
+      const evacVol = wantEvac ? 0.42 : 0;
+      if (trMain) trMain.gain.gain.setTargetAtTime(mainVol, t, 0.45);
+      if (trEvac) trEvac.gain.gain.setTargetAtTime(evacVol, t, 0.35);
+      if (this.amb) this.amb.wg.gain.setTargetAtTime(0.008, t, 0.6);   // BGM 進來後把環境風壓到極低
+    } else if (this.amb) {
+      const tense = phase === 'play' ? (isEvac ? 1 : spotted ? 0.65 : 0.2) : 0.15;
+      this.amb.wf.frequency.setTargetAtTime(220 + tense * 220, t, 0.4);
+      this.amb.wg.gain.setTargetAtTime(0.032 + tense * 0.02, t, 0.4);
     }
     if (phase !== 'play') return;
-
-    // 追逐／撤離張力低音脈動（低調的節奏心跳感，不吵雜）
-    if (spotted || evac === 'active' || evac === 'pickup') {
-      const isEvac = evac === 'active' || evac === 'pickup';
-      const beat = isEvac ? 0.36 : 0.56;
-      this.pulseT -= real;
-      if (this.pulseT <= 0) {
-        this.pulseT = beat;
-        const notes = isEvac ? [55, 55, 65.4, 58.3] : [55, 55, 49, 55];
-        const f = notes[this.pulseStep++ % notes.length];
-        const accent = this.pulseStep % 4 === 1;
-        this.tone('triangle', f * (accent ? 1.02 : 1), f * 0.85, beat * 0.72, isEvac ? 0.085 : 0.055,
-          { attack: 0.012, filter: { type: 'lowpass', freq: isEvac ? 280 : 190 } });
-      }
-    }
 
     // 跑步腳步聲（翻越在空中不發聲）
     if (moving && !vaulting) {
