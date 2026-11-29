@@ -20,11 +20,21 @@ export const Sound = {
     for (const ev of ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown']) {
       window.addEventListener(ev, unlock, { passive: true });
     }
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && this.ctx && this.ctx.state !== 'running' && !this.muted) {
-        this.ctx.resume().catch(() => {});
-      }
-    });
+    const pauseBg = () => {
+      if (!this.ctx) return;
+      if (this.master) this.master.gain.setValueAtTime(0, this.ctx.currentTime);
+      if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+    };
+    const resumeFg = () => {
+      if (!this.ctx || document.hidden) return;
+      if (this.master) this.master.gain.setTargetAtTime(this.muted ? 0 : 1.0, this.ctx.currentTime, 0.04);
+      if (!this.muted && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', () => (document.hidden ? pauseBg() : resumeFg()));
+    window.addEventListener('pagehide', pauseBg);
+    window.addEventListener('blur', pauseBg);
+    window.addEventListener('pageshow', resumeFg);
+    window.addEventListener('focus', resumeFg);
   },
 
   unlock() {
