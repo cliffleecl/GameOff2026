@@ -1,9 +1,10 @@
-# 推到 main 就自動建置並發佈到 GitHub Pages
-# 第一次使用：到 repo 的 Settings → Pages → Build and deployment → Source 選「GitHub Actions」
+# 推到 main 或 preview 就自動建置並發佈到 GitHub Pages
+# - main    → https://<user>.github.io/<repo>/
+# - preview → https://<user>.github.io/<repo>/preview/
 name: Deploy to GitHub Pages
 on:
   push:
-    branches: [main]
+    branches: [main, preview]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,16 +17,49 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-src
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-      - run: npm ci
-      - run: npm run build
+          cache-dependency-path: main-src/package-lock.json
+      - name: Build main
+        working-directory: main-src
+        run: |
+          npm ci
+          npm run build
+          mkdir -p ../site
+          cp -r dist/. ../site/
+      - name: Check preview branch
+        id: check_preview
+        working-directory: main-src
+        run: |
+          if git ls-remote --exit-code --heads origin preview >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Checkout preview
+        if: steps.check_preview.outputs.exists == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: preview
+          path: preview-src
+      - name: Build preview
+        if: steps.check_preview.outputs.exists == 'true'
+        working-directory: preview-src
+        run: |
+          npm ci
+          npm run build
+          mkdir -p ../site/preview
+          cp -r dist/. ../site/preview/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
   deploy:
     needs: build
     runs-on: ubuntu-latest
