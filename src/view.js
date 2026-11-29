@@ -71,11 +71,24 @@ export const View = {
       sp.userData = { vx: (Math.random() - 0.5) * 0.4, vz: (Math.random() - 0.5) * 0.4 };
       this.scene.add(sp); this.mist.push(sp);
     }
+    this.cv = cv;
+    this.lastW = 0; this.lastH = 0;
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+    const onResize = () => this.resize();
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', () => { this.resize(); setTimeout(onResize, 250); });
+    window.visualViewport && window.visualViewport.addEventListener('resize', onResize);
+    window.addEventListener('pageshow', () => { this.resize(); setTimeout(onResize, 200); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { this.resize(); setTimeout(onResize, 200); } });
+    // iOS PWA 切到背景或冷啟動時 WebGL context 可能遺失，允許瀏覽器自動復原並重畫貼圖
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ctxLost = true; });
+    cv.addEventListener('webglcontextrestored', () => { this.ctxLost = false; this.resize(); this.paintFloor(); this.drawOverlay(); });
   },
   resize() {
-    const w = window.innerWidth, h = window.innerHeight;
+    const w = Math.round(this.cv?.clientWidth || window.innerWidth || 0);
+    const h = Math.round(this.cv?.clientHeight || window.innerHeight || 0);
+    if (w < 2 || h < 2) return;   // iOS PWA 冷啟動瞬間視窗可能是 0×0，跳過以免算出 NaN 導致白畫面／黑畫面
+    this.lastW = w; this.lastH = h;
     this.r.setSize(w, h, false);
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     this.portrait = h > w; Game.portrait = this.portrait;
@@ -810,6 +823,10 @@ export const View = {
   },
 
   sync(dt, real) {
+    if (this.ctxLost) return;
+    const cw = Math.round(this.cv?.clientWidth || window.innerWidth || 0);
+    const ch = Math.round(this.cv?.clientHeight || window.innerHeight || 0);
+    if (cw >= 2 && ch >= 2 && (cw !== this.lastW || ch !== this.lastH)) this.resize();
     const Pd = Game.player, P = this.P, t = performance.now() / 1000;
     const [px, pz] = W2(Pd.x, Pd.y);
     P.hop = (P.hop || 0) + ((Pd.vaulting ? 0.34 : 0) - (P.hop || 0)) * Math.min(1, real * 14);
