@@ -438,59 +438,59 @@ const ART = {
       </g>`).join('')}`, '0 0 420 292');
   },
 
-  // 5. 四種殭屍角色立繪（放在各自卡片裡，比例適中）
+  // 5. 四種殭屍角色立繪（放大主角比例、減少上下留白）
   zombie: k => svg(`<rect width="128" height="128" rx="12" fill="#131726"/>
-    <ellipse cx="64" cy="68" rx="50" ry="50" fill="url(#hwSpot-${k})"/>
-    <rect x="0" y="106" width="128" height="22" fill="#1a1f31"/>
-    <path d="M0 106h128" stroke="#2f3754" stroke-width="1.5"/>
-    <circle cx="22" cy="24" r="1.3" fill="${COL[k]}" opacity=".45"/>
-    <circle cx="106" cy="36" r="1.6" fill="${COL[k]}" opacity=".38"/>
-    <circle cx="96" cy="18" r="1.1" fill="#fff" opacity=".3"/>
-    ${k === 'vaulter' ? speedLines(52, 106, 3) : ''}
-    ${figure(k, 62, 110, { s: k === 'breaker' ? 0.94 : 1.15, run: k === 'vaulter' ? 0.9 : 0.35 })}`, '0 0 128 128'),
+    <ellipse cx="64" cy="66" rx="54" ry="54" fill="url(#hwSpot-${k})"/>
+    <rect x="0" y="111" width="128" height="17" fill="#1a1f31"/>
+    <path d="M0 111h128" stroke="#2f3754" stroke-width="1.5"/>
+    <circle cx="20" cy="22" r="1.3" fill="${COL[k]}" opacity=".45"/>
+    <circle cx="108" cy="34" r="1.6" fill="${COL[k]}" opacity=".38"/>
+    <circle cx="98" cy="16" r="1.1" fill="#fff" opacity=".3"/>
+    ${k === 'vaulter' ? speedLines(50, 110, 3) : ''}
+    ${figure(k, 62, 115, { s: k === 'breaker' ? 0.98 : k === 'vaulter' ? 1.32 : 1.28, run: k === 'vaulter' ? 0.9 : 0.35 })}`, '0 0 128 128'),
 
-  // 6. 操作：電腦鍵盤＋滑鼠、手機橫向實機畫面
+  // 6. 操作：電腦鍵盤＋滑鼠、手機橫向實機畫面（收緊邊距讓圖面更飽滿）
   keys: () => {
-    const key = (x, y, label, { w = 36, accent = false } = {}) => `<g>
-      <rect x="${x}" y="${y + 3}" width="${w}" height="32" rx="7" fill="#0d101b"/>
-      <rect x="${x}" y="${y}" width="${w}" height="32" rx="7" fill="url(#hwKey)" stroke="${accent ? COL.gold : '#4b5578'}" stroke-width="1.6"/>
-      <text x="${x + w / 2}" y="${y + 21}" text-anchor="middle" font-size="14" font-weight="800" fill="${accent ? '#ffe594' : '#ece6d8'}" font-family="sans-serif">${label}</text>
+    const key = (x, y, label, { w = 38, accent = false } = {}) => `<g>
+      <rect x="${x}" y="${y + 3}" width="${w}" height="34" rx="7" fill="#0d101b"/>
+      <rect x="${x}" y="${y}" width="${w}" height="34" rx="7" fill="url(#hwKey)" stroke="${accent ? COL.gold : '#4b5578'}" stroke-width="1.6"/>
+      <text x="${x + w / 2}" y="${y + 22}" text-anchor="middle" font-size="15" font-weight="800" fill="${accent ? '#ffe594' : '#ece6d8'}" font-family="sans-serif">${label}</text>
     </g>`;
-    return svg(`<rect width="360" height="148" rx="14" fill="url(#hwSky)"/>
+    return svg(`<rect width="360" height="126" rx="14" fill="url(#hwSky)"/>
       <!-- WASD -->
-      ${key(58, 22, 'W')}${key(18, 60, 'A')}${key(58, 60, 'S')}${key(98, 60, 'D')}
+      ${key(56, 22, 'W')}${key(14, 62, 'A')}${key(56, 62, 'S')}${key(98, 62, 'D')}
       <!-- 1 2 3 道具鍵 -->
-      ${key(160, 34, '1', { accent: true })}${key(202, 34, '2', { accent: true })}${key(244, 34, '3', { accent: true })}
-      ${icon('obstacle', 167, 76, 22, COL.gold)}${icon('trap', 209, 76, 22, COL.gold)}${icon('bait', 251, 76, 22, COL.gold)}
+      ${key(154, 24, '1', { accent: true })}${key(198, 24, '2', { accent: true })}${key(242, 24, '3', { accent: true })}
+      ${icon('obstacle', 161, 68, 24, COL.gold)}${icon('trap', 205, 68, 24, COL.gold)}${icon('bait', 249, 68, 24, COL.gold)}
       <!-- 滑鼠左鍵點擊 -->
-      <g transform="translate(298 22)">
-        <rect x="0" y="4" width="44" height="72" rx="22" fill="#0d101b"/>
-        <rect x="0" y="0" width="44" height="72" rx="22" fill="url(#hwKey)" stroke="#4b5578" stroke-width="1.6"/>
-        <path d="M22 0v30M0 30h44" stroke="#4b5578" stroke-width="1.6"/>
-        <path d="M1 22A21 21 0 0 1 21 1V29H1Z" fill="${COL.player}" opacity=".85"/>
-        <rect x="19" y="10" width="6" height="12" rx="3" fill="#141826" stroke="#7c87ab" stroke-width="1"/>
-        <circle cx="22" cy="94" r="9" fill="none" stroke="#fff" stroke-width="1.5" opacity=".6"/>
-        <circle cx="22" cy="94" r="3" fill="#fff" opacity=".8"/>
-      </g>`, '0 0 360 148');
+      <g transform="translate(298 14)">
+        <rect x="0" y="4" width="46" height="76" rx="23" fill="#0d101b"/>
+        <rect x="0" y="0" width="46" height="76" rx="23" fill="url(#hwKey)" stroke="#4b5578" stroke-width="1.6"/>
+        <path d="M23 0v32M0 32h46" stroke="#4b5578" stroke-width="1.6"/>
+        <path d="M1 23A22 22 0 0 1 22 1V31H1Z" fill="${COL.player}" opacity=".85"/>
+        <rect x="20" y="10" width="6" height="13" rx="3" fill="#141826" stroke="#7c87ab" stroke-width="1"/>
+        <circle cx="23" cy="96" r="9" fill="none" stroke="#fff" stroke-width="1.5" opacity=".6"/>
+        <circle cx="23" cy="96" r="3" fill="#fff" opacity=".8"/>
+      </g>`, '0 0 360 126');
   },
-  phone: () => svg(`<rect width="360" height="164" rx="14" fill="url(#hwSky)"/>
+  phone: () => svg(`<rect width="360" height="156" rx="14" fill="url(#hwSky)"/>
     <!-- 手機外框 -->
-    <rect x="20" y="10" width="320" height="144" rx="22" fill="#0c0f1a" stroke="#535d82" stroke-width="3"/>
-    <rect x="34" y="20" width="292" height="124" rx="12" fill="#141928"/>
+    <rect x="10" y="6" width="340" height="144" rx="22" fill="#0c0f1a" stroke="#535d82" stroke-width="3"/>
+    <rect x="24" y="16" width="312" height="124" rx="12" fill="#141928"/>
     <!-- 迷你遊戲場景預覽 -->
-    <ellipse cx="182" cy="84" rx="54" ry="30" fill="url(#hwFireGlow)" opacity=".55"/>
-    <polygon points="182,82 238,56 238,108" fill="url(#hwFlash)" opacity=".65"/>
-    <circle cx="182" cy="82" r="6" fill="${COL.player}" stroke="#fff" stroke-width="1.5"/>
-    <circle cx="228" cy="70" r="2.2" fill="#a8f5ff"/><circle cx="224" cy="96" r="2.2" fill="#ffe98a"/>
+    <ellipse cx="182" cy="80" rx="58" ry="32" fill="url(#hwFireGlow)" opacity=".55"/>
+    <polygon points="182,78 242,50 242,106" fill="url(#hwFlash)" opacity=".65"/>
+    <circle cx="182" cy="78" r="6.5" fill="${COL.player}" stroke="#fff" stroke-width="1.5"/>
+    <circle cx="230" cy="66" r="2.4" fill="#a8f5ff"/><circle cx="226" cy="92" r="2.4" fill="#ffe98a"/>
     <!-- 左手浮動虛擬搖桿 -->
-    <circle cx="90" cy="98" r="30" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.32)" stroke-width="2"/>
-    <circle cx="102" cy="90" r="13" fill="rgba(255,255,255,.45)" stroke="#fff" stroke-width="1.4"/>
+    <circle cx="84" cy="94" r="32" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.32)" stroke-width="2"/>
+    <circle cx="97" cy="86" r="14" fill="rgba(255,255,255,.45)" stroke="#fff" stroke-width="1.4"/>
     <!-- 右手三顆圓形道具按鈕 -->
-    ${[[288, 66, 'trap'], [250, 106, 'obstacle'], [296, 110, 'bait']].map(([x, y, k]) =>
-      `<circle cx="${x}" cy="${y}" r="18" fill="rgba(16,20,34,.88)" stroke="rgba(242,203,82,.5)" stroke-width="1.6"/>${icon(k, x - 10, y - 10, 20, COL.gold)}`).join('')}
+    ${[[296, 62, 'trap'], [256, 104, 'obstacle'], [304, 108, 'bait']].map(([x, y, k]) =>
+      `<circle cx="${x}" cy="${y}" r="19" fill="rgba(16,20,34,.88)" stroke="rgba(242,203,82,.5)" stroke-width="1.6"/>${icon(k, x - 11, y - 11, 22, COL.gold)}`).join('')}
     <!-- 手機聽筒與底部手勢條 -->
-    <rect x="25" y="68" width="3" height="28" rx="1.5" fill="#2c334d"/>
-    <rect x="148" y="137" width="64" height="3" rx="1.5" fill="#465070"/>`, '0 0 360 164'),
+    <rect x="15" y="64" width="3" height="28" rx="1.5" fill="#2c334d"/>
+    <rect x="148" y="133" width="64" height="3" rx="1.5" fill="#465070"/>`, '0 0 360 156'),
 };
 
 const PAGES = [
