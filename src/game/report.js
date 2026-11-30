@@ -22,10 +22,10 @@ Object.assign(Game, {
       return `${t('z.' + ty)} ${p}%${d >= 3 ? '↑' : d <= -3 ? '↓' : ''}`;
     }).join(' ');
   },
-  /** 本次進化後比例上升的特殊殭屍類型（依增幅排序） */
+  /** 本次進化後比例上升的殭屍類型（包含盲衝型，依增幅排序） */
   evolvedTypes() {
     const a = Memory.lastShare, b = Memory.share();
-    return TYPES.filter(ty => ty !== 'rusher' && b[ty] - a[ty] > 0.005)
+    return TYPES.filter(ty => b[ty] - a[ty] > 0.005)
       .sort((x, y) => (b[y] - a[y]) - (b[x] - a[x]));
   },
   buildReport() {
@@ -34,12 +34,11 @@ Object.assign(Game, {
     const obs = Grid.count('obstacle');
     // 族群進化的原因
     // 精簡版：每行一個重點，最多 4 行，不擋畫面
-    const pct = v => Math.round(v * 100) + '%';
     if (s.stuck + s.placed >= 2) out.push({ t: t('rep.stuck', { n: s.stuck }) });
     if (s.vaults >= 1) out.push({ t: t('rep.vault', { n: s.vaults }) });
     if (s.snared + s.losEsc >= 1) out.push({ t: t('rep.path', { a: s.snared, c: s.losEsc }) });
+    if (s.baited >= 1) out.push({ t: t('rep.bait', { n: s.baited }) });
     if (s.dodged >= 1) out.push({ t: t('rep.dodged', { n: s.dodged }) });
-    if (s.baited >= 2) out.push({ t: t('rep.baitRate', { p: pct(CFG.BUILD.bait.chance * (1 - Math.min(CFG.MEMORY.evo.baitMax, Memory.baitWise + CFG.MEMORY.evo.baitLearn * s.baited))) }) });
     // 行為學習（沿用 v3）
     const zoneSum = arr => { const z = {}; let t = 0; for (let i = 0; i < N; i++) if (arr[i]) { const k = this.zoneName(i); z[k] = (z[k] || 0) + arr[i]; t += arr[i]; } return [Object.entries(z).sort((a, b) => b[1] - a[1])[0], t]; };
     const [pz, pt] = zoneSum(Memory.wPick);

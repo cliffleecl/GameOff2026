@@ -26,26 +26,26 @@ export const CFG = {
   BUILD: {
     obstacle: { hp: 60, blocks: true, bumpStun: 1.0, bumpKnock: 4 },   // 一次放 3 格寬；你跨得過、多數殭屍跨不過；放下時會撞暈重疊的殭屍
     trap:     { stun: 1.2, slow: 0.45, slowTime: 2, uses: 10 },  // 定身＋減速，觸發 10 次損毀
-    bait:     { stall: 2, lure: 9, chance: 0.85, life: 15, throw: 5 },   // 一塊肉：往前丟 5 格，15 秒內把 9 格內的殭屍引過去；chance＝還沒識破時上鉤的機率
+    bait:     { stall: 2, lure: 9, chance: 1, life: 15, throw: 5 },      // 一塊肉：往前丟 5 格，15 秒內把 9 格內非盲衝殭屍 100% 引過去（盲衝型無視誘餌）
   },
   /* 四種殭屍＝四種「破解障礙」的方式；sight 只對盲衝型有意義；scale 只影響外觀大小（碰撞看 radius）
    * 名稱在 i18n.js（z.rusher…）：盲衝、繞路、拆除、跑酷 */
   ZOMBIE: {
-    rusher:     { speed: 2.8,  radius: 0.3,  dmg: 4, scale: 1,    sight: 12 },                       // 比你稍慢，但只照視線直衝、會卡在障礙前
-    pathfinder: { speed: 2.65, radius: 0.3,  dmg: 4, scale: 1,    turn: 3.6 },                       // 會繞路、預判包抄、繞開陷阱；弱點：直線較慢、轉向慣性大，怕急轉折返
-    breaker:    { speed: 1.8,  radius: 0.4,  dmg: 5, scale: 1.3,  wallDps: 26, wallCost: 4 },        // 弱點：很慢；強項：拆障礙、攻擊稍高
-    vaulter:    { speed: 3.5,  radius: 0.26, dmg: 3, scale: 0.75, vaultSlow: 0.85, vaultCost: 1.2 },  // 弱點：不會預判、攻擊低、會踩陷阱；強項：最快、會翻障礙
+    rusher:     { speed: 2.8,  radius: 0.3,  dmg: 4, scale: 1,    sight: 12 },                       // 只照視線直衝、會卡在障礙前；強項：一律無視誘餌
+    pathfinder: { speed: 2.65, radius: 0.3,  dmg: 4, scale: 1,    turn: 3.6 },                       // 會繞路、預判包抄、繞開陷阱；弱點：直線較慢、轉向慣性大（怕急轉折返）、吃誘餌
+    breaker:    { speed: 2.2,  radius: 0.4,  dmg: 5, scale: 1.3,  wallDps: 60, wallCost: 2.2 },      // 弱點：全場最慢、吃誘餌；強項：約 1 秒砸爆擋路障礙、攻擊最高
+    vaulter:    { speed: 3.5,  radius: 0.26, dmg: 3, scale: 0.75, vaultSlow: 0.85, vaultCost: 1.2 },  // 弱點：不會預判、攻擊低、會踩陷阱、吃誘餌；強項：最快、會翻障礙
   },
   MEMORY: { evolveAt: 16, minGap: 6,    // 事件觸發：累積 16 點學習事件就進化一次（兩次進化至少間隔 6 秒）
             snareDanger: 0.6, dangerDecay: 0.8, dangerMax: 8, habitDecay: 0.5, fleeDecay: 0.5, pickWeight: 3,
             leadBase: 0.2, leadPerEscape: 0.06, leadMax: 1.2, learnedPerUpdate: 0.2, learnedMax: 0.6, reportFade: false,
-            // 族群進化：各類型的出現權重怎麼隨你的打法改變
+            // 族群進化（動態換陣）：近期常用的招→對應類型變多；沒用到的類型衰減（不保底盲衝）
             evo: { start: { rusher: 1, pathfinder: 0.15, breaker: 0.05, vaulter: 0 },
-                   // 每種行為對應一種破解型：障礙擋住→拆除；翻越甩掉→跑酷；陷阱夾到、誘餌騙到、躲廢墟甩掉→繞路
-                   blockToBreaker: 0.06, placedToBreaker: 0.03, vaultToVaulter: 0.08, trapToPath: 0.05,
-                   baitToPath: 0.08, losToPath: 0.06, rusherDecay: 0.05, rusherMin: 0.35,
-                   trapLearn: 0.1, trapMax: 0.85, baitLearn: 0.05, baitMax: 0.8,   // 全體對陷阱、誘餌的認識
-                   max: { pathfinder: 3, breaker: 2.5, vaulter: 3 } } },
+                   // 四招對四型：誘餌→盲衝；障礙擋住/放置→拆除；翻越甩掉→跑酷；陷阱/躲廢墟→繞路
+                   baitToRusher: 0.1, blockToBreaker: 0.06, placedToBreaker: 0.03,
+                   vaultToVaulter: 0.08, trapToPath: 0.05, losToPath: 0.06,
+                   decay: 0.65, idleRusher: 0.25,   // 未觸發的類型每次進化衰減 35%；完全沒用招時盲衝自然回升
+                   max: { rusher: 3, pathfinder: 3, breaker: 2.5, vaulter: 3 } } },
 };
 
 export const C = CFG.COLS, R = CFG.ROWS, N = C * R;

@@ -47,8 +47,6 @@ Object.assign(Game, {
   /** 一般生成：類型照族群比例；部分個體再套用學到的戰術（埋伏、預判） */
   spawnLearned() {
     const type = this.rollType(), P = this.player, n = Memory.updates;
-    // 拆除殭屍：場上有你放的障礙，就直接衝去拆
-    if (type === 'breaker' && Grid.count('obstacle') > 0) { const z = this.spawnZombie(type); if (z) z.mode = 'demolish'; return; }
     // 繞路殭屍：從你「正在跑去的方向」冒出來包抄，並預判你的路線
     if (type === 'pathfinder') {
       const sp = Math.hypot(P.mvx, P.mvy), z = this.spawnZombie(type, sp > 0.5 ? Math.atan2(P.mvy, P.mvx) : undefined);

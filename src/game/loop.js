@@ -44,7 +44,7 @@ Object.assign(Game, {
       if (d < 2) z.close = true;
       else if (z.close && d > 8) { z.close = false; Memory.wEscape++; this.period.escapes++; this.stats.escapes++; this.period.esc[z.type]++; }
       // 殭屍殺不死：跟丟你太久就散掉
-      const lost = d > 14 && z.mode !== 'ambush' && z.mode !== 'wander' && z.mode !== 'demolish';
+      const lost = d > 14 && z.mode !== 'ambush' && z.mode !== 'wander';
       z.lostT = lost ? z.lostT + dt : 0;
       z.farT = d > S.despawnDist && z.mode !== 'ambush' && z.mode !== 'wander' ? z.farT + dt : 0;
       if (z.farT > 6 || z.lostT > S.loseT) { if (CFG.WANDER.revert) this.makeWanderer(z); else this.despawn(z); }

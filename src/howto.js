@@ -398,7 +398,7 @@ const ART = {
       <!-- 卡 2：陷阱 -->
       ${card(147, 'trap', `
         ${trap(46, 152, true)}
-        ${figure('pathfinder', 46, 150, { s: 0.78, run: 0.1 })}
+        ${figure('vaulter', 46, 150, { s: 0.78, run: 0.1 })}
         ${stunStars(48, 78)}
         ${speedLines(88, 146, 3)}
         ${figure('player', 102, 150, { s: 0.78, run: 1 })}`)}
@@ -407,35 +407,36 @@ const ART = {
         ${figure('player', 24, 150, { s: 0.76 })}
         <path d="M36 106 Q68 58 92 140" stroke="#ffe18c" stroke-width="2" stroke-dasharray="4 4" fill="none" opacity=".8"/>
         ${meat(92, 150, true)}
-        ${figure('rusher', 62, 150, { s: 0.68, run: 0.6 })}`)}`, '0 0 420 260');
+        ${figure('pathfinder', 62, 150, { s: 0.68, run: 0.6 })}`)}`, '0 0 420 260');
   },
 
-  // 4. 屍群會學：頂部發光屍腦條 + 三條進化對應卡
+  // 4. 屍群會學：頂部發光屍腦條 + 四條進化對應卡（四招對四型）
   evo: () => {
     const rows = [
-      { k: 'breaker', y: 74, col: COL.breaker, left: `${barrier(22, 48, 42)}` },
-      { k: 'vaulter', y: 146, col: COL.vaulter, left: `<g transform="translate(12 48) scale(.62)">${sandbags(0, 0, 3, 2)}</g><path d="M18 28 Q42 -2 68 24" stroke="#5fe0ff" stroke-width="2.4" stroke-dasharray="4 4" fill="none"/>` },
-      { k: 'pathfinder', y: 218, col: COL.pathfinder, left: `<g transform="translate(28 46) scale(.68)">${trap(0, 0)}</g><g transform="translate(56 14)"><rect x="0" y="6" width="26" height="28" rx="3" fill="#464d66" stroke="#252a3a" stroke-width="1.4"/><path d="M5 6V0M12 6V2M20 6V1" stroke="#7d86a3" stroke-width="1.6"/><path d="M4 16l8 5 6 -3" stroke="#1e2230" stroke-width="1.4" fill="none"/></g>` },
+      { k: 'breaker', y: 66, col: COL.breaker, left: `${barrier(22, 42, 42)}` },
+      { k: 'vaulter', y: 126, col: COL.vaulter, left: `<g transform="translate(12 42) scale(.58)">${sandbags(0, 0, 3, 2)}</g><path d="M18 24 Q42 -2 68 20" stroke="#5fe0ff" stroke-width="2.3" stroke-dasharray="4 4" fill="none"/>` },
+      { k: 'pathfinder', y: 186, col: COL.pathfinder, left: `<g transform="translate(28 40) scale(.62)">${trap(0, 0)}</g><g transform="translate(56 12)"><rect x="0" y="5" width="24" height="25" rx="3" fill="#464d66" stroke="#252a3a" stroke-width="1.4"/><path d="M5 5V0M12 5V2M19 5V1" stroke="#7d86a3" stroke-width="1.5"/><path d="M4 14l7 4 6 -3" stroke="#1e2230" stroke-width="1.3" fill="none"/></g>` },
+      { k: 'rusher', y: 246, col: COL.rusher, left: `<g transform="translate(42 36) scale(.86)">${meat(0, 0, true)}</g>` },
     ];
-    return svg(`<rect width="420" height="292" rx="16" fill="url(#hwSky)"/>
+    return svg(`<rect width="420" height="310" rx="16" fill="url(#hwSky)"/>
       <!-- 頂部：屍腦進度條 -->
-      <rect x="16" y="14" width="388" height="44" rx="12" fill="url(#hwCard)" stroke="#3d2c3f" stroke-width="1.5"/>
-      <circle cx="42" cy="36" r="15" fill="#2c1c2c" stroke="${COL.brain}" stroke-width="1.5" filter="url(#hwGlow)"/>
-      ${icon('brain', 31, 25, 22, COL.brain)}
-      <rect x="68" y="29" width="290" height="14" rx="7" fill="#2d1f2d"/>
-      <rect x="68" y="29" width="232" height="14" rx="7" fill="url(#hwBrainFill)" filter="url(#hwGlow)"/>
-      <text x="378" y="40" text-anchor="middle" font-size="12" font-weight="900" fill="${COL.brain}" font-family="sans-serif">MAX</text>
-      <!-- 三條對應卡 -->
+      <rect x="16" y="12" width="388" height="42" rx="12" fill="url(#hwCard)" stroke="#3d2c3f" stroke-width="1.5"/>
+      <circle cx="42" cy="33" r="14" fill="#2c1c2c" stroke="${COL.brain}" stroke-width="1.5" filter="url(#hwGlow)"/>
+      ${icon('brain', 32, 23, 20, COL.brain)}
+      <rect x="68" y="26" width="290" height="14" rx="7" fill="#2d1f2d"/>
+      <rect x="68" y="26" width="232" height="14" rx="7" fill="url(#hwBrainFill)" filter="url(#hwGlow)"/>
+      <text x="378" y="37" text-anchor="middle" font-size="12" font-weight="900" fill="${COL.brain}" font-family="sans-serif">MAX</text>
+      <!-- 四條對應卡 -->
       ${rows.map(r => `<g transform="translate(16 ${r.y})">
-        <rect width="388" height="60" rx="12" fill="url(#hwCard)" stroke="#2c334c" stroke-width="1.3"/>
-        <rect x="0" y="0" width="5" height="60" rx="2.5" fill="${r.col}"/>
-        <ellipse cx="304" cy="34" rx="76" ry="26" fill="url(#hwSpot-${r.k})"/>
+        <rect width="388" height="52" rx="11" fill="url(#hwCard)" stroke="#2c334c" stroke-width="1.3"/>
+        <rect x="0" y="0" width="5" height="52" rx="2.5" fill="${r.col}"/>
+        <ellipse cx="304" cy="29" rx="76" ry="22" fill="url(#hwSpot-${r.k})"/>
         ${r.left}
-        ${flowArrow(102, 31, 178, 31, r.col, { glow: true })}
-        ${figure(r.k, 232, 54, { s: r.k === 'breaker' ? 0.48 : 0.62, flip: true, run: 0.4 })}
-        ${figure(r.k, 286, 54, { s: r.k === 'breaker' ? 0.48 : 0.62, flip: true, run: 0.2 })}
-        ${figure(r.k, 340, 54, { s: r.k === 'breaker' ? 0.48 : 0.62, flip: true, run: 0.5 })}
-      </g>`).join('')}`, '0 0 420 292');
+        ${flowArrow(102, 27, 178, 27, r.col, { glow: true })}
+        ${figure(r.k, 232, 47, { s: r.k === 'breaker' ? 0.42 : 0.54, flip: true, run: 0.4 })}
+        ${figure(r.k, 286, 47, { s: r.k === 'breaker' ? 0.42 : 0.54, flip: true, run: 0.2 })}
+        ${figure(r.k, 340, 47, { s: r.k === 'breaker' ? 0.42 : 0.54, flip: true, run: 0.5 })}
+      </g>`).join('')}`, '0 0 420 310');
   },
 
   // 5. 四種殭屍角色立繪（放大主角比例、減少上下留白）

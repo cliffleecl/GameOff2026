@@ -12,13 +12,12 @@ export const Memory = {
   wDanger: new Float32Array(N), wHabit: new Float32Array(N), wPick: new Float32Array(N), wFlee: new Float32Array(8), wStuck: new Float32Array(N),
   turn: new Float32Array(3), wTurn: new Float32Array(3),
   lead: 0, wEscape: 0, partGuard: false, top: [], updates: 0, weights: null, lastShare: null,
-  trapAware: 0, baitWise: 0,   // 屍群認得陷阱、識破誘餌的程度（0~1）
   reset() {
     for (const k of ['danger', 'habit', 'pick', 'flee', 'stuck', 'wDanger', 'wHabit', 'wPick', 'wFlee', 'wStuck', 'turn', 'wTurn']) this[k].fill(0);
-    this.lead = 0; this.wEscape = 0; this.partGuard = false; this.top = []; this.updates = 0; this.trapAware = 0; this.baitWise = 0;
+    this.lead = 0; this.wEscape = 0; this.partGuard = false; this.top = []; this.updates = 0;
     this.weights = Object.assign({}, CFG.MEMORY.evo.start); this.lastShare = this.share();
   },
-  share() { const w = this.weights, s = TYPES.reduce((a, t) => a + w[t], 0); const o = {}; for (const t of TYPES) o[t] = w[t] / s; return o; },
+  share() { const w = this.weights, s = TYPES.reduce((a, t) => a + w[t], 0) || 1; const o = {}; for (const t of TYPES) o[t] = w[t] / s; return o; },
   fleeBest() {
     let b = 0, sum = 0;
     for (let k = 0; k < 8; k++) { sum += this.flee[k]; if (this.flee[k] > this.flee[b]) b = k; }
@@ -26,15 +25,23 @@ export const Memory = {
   },
   turnBias() { const s = this.turn[0] + this.turn[1] + this.turn[2]; return s > 0 ? (this.turn[2] - this.turn[0]) / s * 0.9 : 0; },
   heat(i) { return this.habit[i] + this.pick[i] * CFG.MEMORY.pickWeight; },
-  /** 族群進化：哪招對牠們有效，就多生能破解那招的類型 */
-  /** 族群進化：你用哪招，就多生能破解那招的類型（用得越多，進化得越快） */
+  /** 族群進化（動態換陣）：近期常用的招→對應類型變多；沒用到的類型自動衰減，不保底盲衝 */
   evolve(p) {
     const E = CFG.MEMORY.evo, w = this.weights;
     this.lastShare = this.share();
-    w.breaker = Math.min(E.max.breaker, w.breaker + E.blockToBreaker * p.stuck + E.placedToBreaker * p.placed);       // 障礙 → 拆除
-    w.vaulter = Math.min(E.max.vaulter, w.vaulter + E.vaultToVaulter * p.vaults);                                      // 翻越 → 跑酷
-    w.pathfinder = Math.min(E.max.pathfinder, w.pathfinder + E.losToPath * p.losEsc + E.trapToPath * p.snared);         // 躲廢墟、陷阱 → 繞路（誘餌靠全體 baitWise 識破）
-    if (p.stuck + p.vaults + p.snared + p.baited + p.losEsc > 0) w.rusher = Math.max(E.rusherMin, w.rusher - E.rusherDecay);
+    const g = {
+      rusher: E.baitToRusher * p.baited,                                              // 誘餌 → 盲衝（無視誘餌）
+      breaker: E.blockToBreaker * p.stuck + E.placedToBreaker * p.placed,             // 障礙 → 拆除
+      vaulter: E.vaultToVaulter * p.vaults,                                           // 翻越 → 跑酷
+      pathfinder: E.losToPath * p.losEsc + E.trapToPath * p.snared,                   // 陷阱、躲廢墟 → 繞路
+    };
+    const any = g.rusher + g.breaker + g.vaulter + g.pathfinder > 0;
+    for (const ty of TYPES) {
+      if (g[ty] > 0) w[ty] = Math.min(E.max[ty], w[ty] + g[ty]);
+      else if (any || ty !== 'rusher') { w[ty] *= E.decay; if (w[ty] < 0.01) w[ty] = 0; }
+    }
+    if (!any) w.rusher = Math.min(E.max.rusher, w.rusher + E.idleRusher);
+    if (TYPES.reduce((a, ty) => a + w[ty], 0) <= 0) w.rusher = E.start.rusher;
   },
   commit(p, obstacles) {
     const M = CFG.MEMORY;
@@ -51,8 +58,6 @@ export const Memory = {
     const ts = this.wTurn[0] + this.wTurn[1] + this.wTurn[2];
     for (let k = 0; k < 3; k++) this.turn[k] = this.turn[k] * M.fleeDecay + (ts > 0.5 ? this.wTurn[k] / ts : 0);
     this.lead = Math.min(M.leadMax, this.lead * 0.8 + M.leadBase + M.leadPerEscape * this.wEscape);
-    // 被誘餌騙越多次，全體殭屍越能識破誘餌（陷阱則只由繞路型認得並繞開）
-    this.baitWise = Math.min(M.evo.baitMax, this.baitWise + M.evo.baitLearn * p.baited);
     this.evolve(p);
     const blur = new Float32Array(N);
     for (let i = 0; i < N; i++) {

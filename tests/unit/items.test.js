@@ -68,6 +68,21 @@ describe('誘餌', () => {
     const [b] = cellsOf('bait');
     expect(ix(b)).toBeLessThan(13);
   });
+  it('盲衝型一律無視誘餌（含直接踩過），其餘三種 100% 上鉤', () => {
+    Game.drop('bait');
+    const [b] = cellsOf('bait');
+    const r = Game.spawnZombie('rusher', undefined, idx(14, 10));
+    Game.checkBait(r);
+    expect(r.baitT).toBe(-1);
+    r.x = ix(b) + 0.5; r.y = iy(b) + 0.5;
+    Game.trackCell(r);
+    expect(r.stun).toBe(0);
+    for (const ty of ['pathfinder', 'breaker', 'vaulter']) {
+      const z = Game.spawnZombie(ty, undefined, idx(14, 10));
+      Game.checkBait(z);
+      expect(z.baitT, ty).toBe(b);
+    }
+  });
 });
 
 describe('限制', () => {

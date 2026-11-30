@@ -9,21 +9,23 @@ const period = over => { Game.newPeriod(); return Object.assign(Game.period, ove
 
 beforeEach(() => Memory.reset());
 
-describe('族群進化對應', () => {
-  it('障礙擋住殭屍 → 拆除型變多', () => {
+describe('族群進化對應（動態換陣）', () => {
+  it('障礙擋住殭屍 → 拆除型變多，沒用到的類型衰減', () => {
     const before = Memory.weights.breaker;
+    const rusherBefore = Memory.weights.rusher;
     Memory.evolve(period({ stuck: 10 }));
     expect(Memory.weights.breaker).toBeGreaterThan(before);
-    expect(Memory.weights.vaulter).toBe(E.start.vaulter);
+    expect(Memory.weights.rusher).toBeCloseTo(rusherBefore * E.decay);
+    expect(Memory.weights.vaulter).toBe(0);
   });
 
   it('翻越甩掉 → 跑酷型變多', () => {
     Memory.evolve(period({ vaults: 10 }));
     expect(Memory.weights.vaulter).toBeGreaterThan(E.start.vaulter);
-    expect(Memory.weights.breaker).toBe(E.start.breaker);
+    expect(Memory.weights.breaker).toBeLessThan(E.start.breaker);
   });
 
-  it('陷阱、躲廢墟 → 繞路型變多；誘餌不額外增加繞路型', () => {
+  it('陷阱、躲廢墟 → 繞路型變多；誘餌 → 盲衝型變多', () => {
     for (const k of ['snared', 'losEsc']) {
       Memory.reset();
       Memory.evolve(period({ [k]: 10 }));
@@ -31,35 +33,45 @@ describe('族群進化對應', () => {
     }
     Memory.reset();
     Memory.evolve(period({ baited: 10 }));
-    expect(Memory.weights.pathfinder).toBe(E.start.pathfinder);
+    expect(Memory.weights.rusher).toBeGreaterThan(E.start.rusher);
+    expect(Memory.weights.pathfinder).toBeLessThan(E.start.pathfinder);
   });
 
-  it('有用招 → 盲衝變少，但不低於下限', () => {
-    for (let k = 0; k < 50; k++) Memory.evolve(period({ stuck: 1 }));
-    expect(Memory.weights.rusher).toBe(E.rusherMin);
+  it('不保底盲衝：持續只用非誘餌招式，盲衝權重可衰減到 0', () => {
+    for (let k = 0; k < 20; k++) Memory.evolve(period({ stuck: 3 }));
+    expect(Memory.weights.rusher).toBe(0);
+    expect(Memory.weights.breaker).toBeGreaterThan(0);
   });
 
-  it('什麼都沒做 → 族群不變', () => {
+  it('換打法後舊的反制類型會衰減退場', () => {
+    for (let k = 0; k < 3; k++) Memory.evolve(period({ stuck: 8 }));
+    const breakerPeak = Memory.weights.breaker;
+    const rusherLow = Memory.weights.rusher;
+    for (let k = 0; k < 2; k++) Memory.evolve(period({ baited: 6 }));
+    expect(Memory.weights.breaker).toBeCloseTo(breakerPeak * E.decay * E.decay);
+    expect(Memory.weights.rusher).toBeGreaterThan(rusherLow);
+    expect(Game.evolvedTypes()).toContain('rusher');
+  });
+
+  it('整段沒觸發任何招式 → 特化型衰減、盲衝自然回升', () => {
+    Memory.weights = { rusher: 0.2, pathfinder: 1, breaker: 1, vaulter: 1 };
     Memory.evolve(period({}));
-    expect(Memory.weights).toEqual(E.start);
+    expect(Memory.weights.rusher).toBeCloseTo(0.2 + E.idleRusher);
+    expect(Memory.weights.breaker).toBeCloseTo(E.decay);
+    expect(Memory.weights.vaulter).toBeCloseTo(E.decay);
+    expect(Memory.weights.pathfinder).toBeCloseTo(E.decay);
   });
 
   it('各型權重有上限', () => {
-    for (let k = 0; k < 100; k++) Memory.evolve(period({ stuck: 50, vaults: 50, snared: 50 }));
+    for (let k = 0; k < 100; k++) Memory.evolve(period({ baited: 50, stuck: 50, vaults: 50, snared: 50 }));
+    expect(Memory.weights.rusher).toBe(E.max.rusher);
     expect(Memory.weights.breaker).toBe(E.max.breaker);
     expect(Memory.weights.vaulter).toBe(E.max.vaulter);
     expect(Memory.weights.pathfinder).toBe(E.max.pathfinder);
   });
 });
 
-describe('全屍群學習（即時生效）', () => {
-  it('誘餌用越多，全體殭屍越能識破誘餌，上限 baitMax', () => {
-    Game.reset();
-    Memory.commit(period({ baited: 3 }), 0);
-    expect(Memory.baitWise).toBeCloseTo(E.baitLearn * 3);
-    for (let k = 0; k < 30; k++) Memory.commit(period({ baited: 5 }), 0);
-    expect(Memory.baitWise).toBe(E.baitMax);
-  });
+describe('陷阱與誘餌特性', () => {
   it('只有繞路型會認得並繞開陷阱，其他類型不會全體學會', () => {
     Game.reset();
     for (let k = 0; k < 10; k++) Memory.commit(period({ snared: 5 }), 0);

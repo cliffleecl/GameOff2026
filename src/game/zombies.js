@@ -66,11 +66,6 @@ Object.assign(Game, {
     if (z.type === 'rusher' && z.lastSeen && z.mode === 'chase') goal = cellOf(z.lastSeen.x, z.lastSeen.y);
     if (z.baitT >= 0) goal = z.baitT;
     else if (z.mode === 'ambush') goal = z.ambush;
-    else if (z.mode === 'demolish') {
-      let best = -1, bd = 20;
-      for (let i = 0; i < N; i++) if (Grid.isObstacle(i)) { const d = Math.hypot(ix(i) + 0.5 - z.x, iy(i) + 0.5 - z.y); if (d < bd) { bd = d; best = i; } }
-      if (best < 0) z.mode = 'chase'; else if (Math.hypot(P.x - z.x, P.y - z.y) > 2) goal = best;
-    }
     else if (z.mode === 'predict' && !far) { const p = this.predictPos(z), g = cellOf(p.x, p.y); if (!Grid.blocks(g, z.vault)) goal = g; }
     const cost = this.zCost(z);
     if (cost(goal) === Infinity) goal = this.nearOpen(goal, z, cost);   // 你站在牠過不去的矮牆／障礙上：走到旁邊來抓你
@@ -90,16 +85,16 @@ Object.assign(Game, {
       }
     return best;
   },
-  /** 誘餌檢查：每隻殭屍（包括正在衝的盲衝型）定期看附近有沒有誘餌 */
+  /** 誘餌檢查：盲衝型一律無視誘餌；其他三種固定 100% 上鉤（CFG.BUILD.bait.chance） */
   checkBait(z) {
+    if (z.type === 'rusher') return;
     const B = CFG.BUILD.bait, zx = ix(z.cell), zy = iy(z.cell);
     for (let y = Math.max(0, zy - B.lure); y <= Math.min(R - 1, zy + B.lure); y++)
       for (let x = Math.max(0, zx - B.lure); x <= Math.min(C - 1, zx + B.lure); x++) {
         const i = idx(x, y), c = Grid.cells[i];
         if (!c || c.type !== 'bait' || z.baitSeen[i] || Math.hypot(x - zx, y - zy) > B.lure) continue;
         z.baitSeen[i] = 1;
-        const chance = B.chance * (1 - Memory.baitWise);
-        if (Math.random() < chance) { z.baitT = i; z.repath = 0; z.lastSeen = null; z.waiting = false; return; }
+        if (Math.random() < B.chance) { z.baitT = i; z.repath = 0; z.lastSeen = null; z.waiting = false; return; }
       }
   },
   updateZombie(z, dt) {
@@ -224,7 +219,7 @@ Object.assign(Game, {
       z.stun = Math.max(z.stun, T.stun); z.slow = T.slowTime; z.flash = 0.15; this.period.snared++;
       FX.trap(z);
       if (--s.uses <= 0) Grid.remove(c);
-    } else if (s.type === 'bait' && z.baitSeen[c] !== 2) this.eatBait(z, c);
+    } else if (s.type === 'bait' && z.type !== 'rusher' && z.baitSeen[c] !== 2) this.eatBait(z, c);
   },
   eatBait(z, c) {
     const s = Grid.cells[c];
