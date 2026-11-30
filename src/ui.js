@@ -1,5 +1,5 @@
 /* DOM 介面：標題畫面、如何遊玩、HUD、訊息、進化報告、小地圖、指引箭頭、血條＋材料條、結算、語言切換。 */
-import { CFG, C, R, N, ix, iy, clamp, RADIO, TYPES } from './config.js';
+import { CFG, C, R, N, ix, iy, clamp, RADIO, HELIPAD, TYPES } from './config.js';
 import { Grid } from './grid.js';
 import { Memory } from './memory.js';
 import { Game, gameTimers } from './game.js';
@@ -212,7 +212,10 @@ export const UI = {
     if (this.hordeFlash > 0) this.hordeFlash -= real;
     this.mmT -= real; if (this.mmT <= 0) { this.mmT = 0.1; if (e.minimap && e.minimap.offsetParent) this.drawMinimap(); }
     if (Game.part && play) this.placeArrow(e.arPart, Game.part.x, Game.part.y); else e.arPart.style.display = 'none';
-    if ((Game.evac === 'ready' || Game.evac === 'pickup') && play) this.placeArrow(e.arRadio, RADIO.x, RADIO.y); else e.arRadio.style.display = 'none';
+    if ((Game.evac === 'ready' || Game.evac === 'pickup') && play) {
+      const tgt = Game.evac === 'pickup' ? HELIPAD : RADIO;
+      this.placeArrow(e.arRadio, tgt.x, tgt.y);
+    } else e.arRadio.style.display = 'none';
     if ((Game.evac === 'active' || Game.evac === 'pickup') && play) {
       const pick = Game.evac === 'pickup';
       e.evac.style.display = 'block'; e.evac.classList.toggle('out', pick);

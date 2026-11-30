@@ -57,6 +57,7 @@ export const cellOf = (x, y) => idx(clamp(Math.floor(x), 0, C - 1), clamp(Math.f
 export const DIR4 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 export const DIR8 = Array.from({ length: 8 }, (_, k) => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]);
 export const RADIO = { x: C / 2, y: R / 2 };
+export const HELIPAD = { x: RADIO.x + 2.5, y: RADIO.y };
 export const TYPES = ['rusher', 'pathfinder', 'breaker', 'vaulter'];
 
 /* ============================== 調參數 ==============================

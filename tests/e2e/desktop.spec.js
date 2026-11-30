@@ -176,7 +176,8 @@ test('撤離：直升機降落 → 上機 → 飛走 → 勝利結算', async ({
   await start(page);
   await page.evaluate(() => { BS.Game.evac = 'pickup'; });
   await expect.poll(() => page.evaluate(() => BS.View.heli.g.visible)).toBe(true);
-  await page.evaluate(() => { const G = BS.Game, r = BS.CFG; G.player.x = 20.5; G.player.y = 15.5; });
+  await expect.poll(() => page.evaluate(() => Math.abs(BS.View.radioZone.position.x - BS.View.heli.pad.x) < 0.01)).toBe(true);
+  await page.evaluate(() => { const G = BS.Game; G.player.x = 22.5; G.player.y = 15; });
   await expect.poll(() => page.evaluate(() => BS.View.boarded)).toBe(true);
   await info.attach('heli', { body: await page.screenshot(), contentType: 'image/png' });
   await expect(page.locator('#resTitle')).toHaveText('救援到了', { timeout: 20000 });

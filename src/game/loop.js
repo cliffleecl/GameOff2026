@@ -1,5 +1,5 @@
 /* 撤離流程、每幀更新、進化觸發、勝負。 */
-import { CFG, C, R, N, idx, ix, iy, inB, clamp, rnd, cellOf, DIR4, DIR8, RADIO, TYPES } from '../config.js';
+import { CFG, C, R, N, idx, ix, iy, inB, clamp, rnd, cellOf, DIR4, DIR8, RADIO, HELIPAD, TYPES } from '../config.js';
 import { Feel, FX, Input } from '../fx.js';
 import { t } from '../i18n.js';
 import { Grid } from '../grid.js';
@@ -10,15 +10,17 @@ import { Game, gameTimers, setTimeoutGame, tickGameTimers } from './core.js';
 
 Object.assign(Game, {
   updateEvac(dt) {
-    const P = this.player, E = CFG.EVAC, d = Math.hypot(P.x - RADIO.x, P.y - RADIO.y);
-    if (this.evac === 'ready' && d < E.radius) {
+    const P = this.player, E = CFG.EVAC;
+    const dRadio = Math.hypot(P.x - RADIO.x, P.y - RADIO.y);
+    const dHeli = Math.hypot(P.x - HELIPAD.x, P.y - HELIPAD.y);
+    if (this.evac === 'ready' && dRadio < E.radius) {
       this.evac = 'active'; this.evacT = E.time; this.spotted = true;
       this.hordeQueue += E.horde; this.hordeDir = Math.random() * Math.PI * 2;
       FX.evac('start');
     } else if (this.evac === 'active') {
       this.evacT -= dt;
       if (this.evacT <= 0) { this.evac = 'pickup'; FX.evac('pickup'); }
-    } else if (this.evac === 'pickup' && d < E.pickupR) this.gameOver(true);
+    } else if (this.evac === 'pickup' && dHeli < E.pickupR) this.gameOver(true);
   },
 
   update(dt) {

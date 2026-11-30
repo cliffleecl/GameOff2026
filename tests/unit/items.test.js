@@ -121,3 +121,16 @@ describe('統一價格、材料上限、路障方向、統計', () => {
     expect(Game.stats.items).toBe(1);
   });
 });
+
+describe('撤離接送區', () => {
+  it('直升機降落後，要進直升機範圍才算撤離（基地台不算）', () => {
+    Game.evac = 'pickup';
+    Game.player.x = 20; Game.player.y = 15; // RADIO
+    Game.updateEvac(0.016);
+    expect(Game.phase).toBe('play');
+    Game.player.x = 22.5; Game.player.y = 15; // HELIPAD
+    Game.updateEvac(0.016);
+    expect(Game.phase).toBe('over');
+    expect(Game.win).toBe(true);
+  });
+});

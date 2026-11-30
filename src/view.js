@@ -1,6 +1,6 @@
 /* 表現層：three.js 場景、模型、特效、鏡頭。只讀取邏輯層狀態，不改遊戲規則。 */
 import * as THREE from 'three';
-import { CFG, C, R, N, idx, ix, iy, inB, clamp, rnd, cellOf, DIR4, DIR8, RADIO, TYPES } from './config.js';
+import { CFG, C, R, N, idx, ix, iy, inB, clamp, rnd, cellOf, DIR4, DIR8, RADIO, HELIPAD, TYPES } from './config.js';
 import { Feel, FX } from './fx.js';
 import { Grid } from './grid.js';
 import { lerpAngle, hash01 } from './physics.js';
@@ -456,7 +456,7 @@ export const View = {
     }
 
     // 無線電旁：直升機停機坪（救援直升機會降在這裡）
-    const [hx, hy] = [(RADIO.x + 2.5) * S, RADIO.y * S];
+    const [hx, hy] = [HELIPAD.x * S, HELIPAD.y * S];
     g.strokeStyle = 'rgba(230,220,160,.25)'; g.lineWidth = 5; g.beginPath(); g.arc(hx, hy, S * 1.9, 0, 6.283); g.stroke();
     g.fillStyle = 'rgba(230,220,160,.22)'; g.font = `900 ${S * 1.9}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('H', hx, hy + 2);
 
@@ -474,9 +474,9 @@ export const View = {
     tower.castShadow = true; tower.receiveShadow = true; g.add(tower);
     this.radioLight = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4040 })); this.radioLight.position.set(0.28, 4.6, 0); g.add(this.radioLight);
     this.radioZone = new THREE.Mesh(new THREE.RingGeometry(CFG.EVAC.radius - 0.08, CFG.EVAC.radius, 64), new THREE.MeshBasicMaterial({ color: 0x6fdc8c, transparent: true, opacity: 0, depthWrite: false }));
-    this.radioZone.rotation.x = -Math.PI / 2; this.radioZone.position.y = 0.03; g.add(this.radioZone);
+    this.radioZone.rotation.x = -Math.PI / 2; this.scene.add(this.radioZone);
     this.radioBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 16, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x6fdc8c, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
-    this.radioBeam.position.set(0.28, 8, 0); g.add(this.radioBeam);
+    this.scene.add(this.radioBeam);
     this.radioLeds = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.02), new THREE.MeshBasicMaterial({ color: 0x6fdc8c })); this.radioLeds.position.set(-0.05, 0.44, 0.50); g.add(this.radioLeds);
     // 撿到的零件會一個個裝到無線電上（看得到進度）
     const slots = [[0.3, 0.55, -0.25], [-0.35, 0.5, -0.1], [0, 0.5, 0.15], [-0.4, 0.5, 0.25], [0.35, 0.52, 0.25], [-0.05, 0.5, -0.3]];
@@ -787,7 +787,7 @@ export const View = {
       new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
     beam.visible = false; this.scene.add(beam);
     const spot = this.glowDecal(0xe8f4ff, 4.5); spot.visible = false;
-    const [hx, hz] = W2(RADIO.x + 2.5, RADIO.y);
+    const [hx, hz] = W2(HELIPAD.x, HELIPAD.y);
     this.heli = { g, rotor, tail, beam, spot, pad: new THREE.Vector3(hx, 0, hz), from: new THREE.Vector3(hx - 34, 9, hz - 26) };
   },
   resetEvac() {
@@ -1000,12 +1000,14 @@ export const View = {
     const pm = this.partMesh;
     if (Game.part) { const [wx, wz] = W2(Game.part.x, Game.part.y); pm.g.visible = true; pm.g.position.set(wx, 0, wz); pm.tor.rotation.y = t * 1.6; pm.kinds.forEach((m, k) => { m.visible = k === Game.parts % 6; }); pm.tor.position.y = 0.55 + Math.sin(t * 3) * 0.08; pm.ring.scale.setScalar(1 + Math.sin(t * 5) * 0.15); }
     else pm.g.visible = false;
-    // 無線電
-    const ev = Game.evac;
+    // 無線電與撤離區（叫救援時在無線電、直升機降落後移到停機坪）
+    const ev = Game.evac, tgt = ev === 'pickup' ? HELIPAD : RADIO, [zx, zz] = W2(tgt.x, tgt.y);
     this.radioLight.material.color.setHex(ev === 'none' ? 0xff4040 : 0x6fdc8c);
     this.radioLight.visible = ev === 'none' ? Math.floor(t * 2) % 2 === 0 : true;
+    this.radioZone.position.set(zx, 0.03, zz);
     this.radioZone.material.opacity = ev === 'ready' || ev === 'pickup' ? 0.5 + Math.sin(t * 4) * 0.2 : 0;
     this.radioZone.scale.setScalar(ev === 'pickup' ? CFG.EVAC.pickupR / CFG.EVAC.radius : 1);
+    this.radioBeam.position.set(zx, 7, zz);
     this.radioBeam.material.opacity = ev === 'ready' || ev === 'pickup' ? 0.22 : 0.06;
     this.rGlow.material.color.setHex(ev === 'none' ? 0xff5040 : 0x6fdc8c);
     this.rGlow.material.opacity = ev === 'none' ? (this.radioLight.visible ? 0.5 : 0.3) : 0.6 + Math.sin(t * 4) * 0.1;
