@@ -27,10 +27,13 @@ export const Memory = {
   turnBias() { const s = this.turn[0] + this.turn[1] + this.turn[2]; return s > 0 ? (this.turn[2] - this.turn[0]) / s * 0.9 : 0; },
   heat(i) { return this.habit[i] + this.pick[i] * CFG.MEMORY.pickWeight; },
   /** 族群進化：哪招對牠們有效，就多生能破解那招的類型 */
-  /** 族群進化：你用哪招，就多生能破解那招的類型（用得越多，進化得越快） */
+  /** 族群進化：你用哪招，就多生能破解那招的類型；沒再用的招式對應的破解型會逐漸回落 */
   evolve(p) {
-    const E = CFG.MEMORY.evo, w = this.weights;
+    const E = CFG.MEMORY.evo, w = this.weights, d = E.decay ?? 1;
     this.lastShare = this.share();
+    for (const ty of ['breaker', 'vaulter', 'pathfinder']) {
+      w[ty] = E.start[ty] + (w[ty] - E.start[ty]) * d;
+    }
     w.breaker = Math.min(E.max.breaker, w.breaker + E.blockToBreaker * p.stuck + E.placedToBreaker * p.placed);       // 障礙 → 拆除
     w.vaulter = Math.min(E.max.vaulter, w.vaulter + E.vaultToVaulter * p.vaults);                                      // 翻越 → 跑酷
     w.pathfinder = Math.min(E.max.pathfinder, w.pathfinder + E.losToPath * p.losEsc + E.trapToPath * p.snared);         // 躲廢墟、陷阱 → 繞路（誘餌靠全體 baitWise 識破）
