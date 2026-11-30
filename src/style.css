@@ -194,11 +194,11 @@
   .hw-page.wide .hw-text h3{margin:0;font-size:clamp(20px,2.6vw,30px)}
   .hw-page.wide .hw-num{display:none}
   .hw-page.wide .hw-body p{margin:0}
-  .hw-zgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%;height:100%}
-  .hw-z{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px;border-radius:14px;background:#171a28;border-top:4px solid var(--zc);min-height:0;text-align:center}
-  .hw-z svg{width:100%;flex:0 1 auto;min-height:0;max-height:300px}
-  .hw-z b{font-size:clamp(16px,2vw,22px);color:var(--zc)}
-  .hw-z small{color:var(--dim);font-size:clamp(12px,1.3vw,15px);line-height:1.45}
+  .hw-zgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:min(860px,100%);margin:auto;align-items:stretch}
+  .hw-z{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:12px 10px 14px;border-radius:14px;background:#171a28;border-top:4px solid var(--zc);min-height:0;text-align:center}
+  .hw-z svg{width:100%;max-width:190px;flex:0 1 auto;min-height:0;max-height:190px}
+  .hw-z b{font-size:clamp(16px,2vw,21px);color:var(--zc)}
+  .hw-z small{color:var(--dim);font-size:clamp(12px,1.25vw,14px);line-height:1.45}
   .hw-z small b{font-size:inherit;color:var(--ink)}
   .hw-ctrl{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%;height:100%}
   .hw-ctrl>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:14px;background:#171a28;min-height:0;text-align:center}
@@ -220,7 +220,8 @@
     .hw-text h3{font-size:22px;margin-bottom:6px}
     .hw-body{font-size:13px;line-height:1.5}
     .hw-foot button{min-height:38px;min-width:110px;font-size:14px}
-    .hw-z{padding:6px} .hw-z small{font-size:11px} .hw-ctrl>div{padding:6px} .hw-ctrl small{font-size:11px}
+    .hw-zgrid{gap:8px;width:min(720px,100%)} .hw-z{padding:8px 6px 10px;gap:4px} .hw-z svg{max-height:110px;max-width:120px} .hw-z b{font-size:15px} .hw-z small{font-size:11px;line-height:1.35}
+    .hw-ctrl>div{padding:6px} .hw-ctrl small{font-size:11px}
     .hw-page.wide .hw-text h3{font-size:18px}
   }
   @media (max-width:700px){ .hw-tab span{display:none} }
