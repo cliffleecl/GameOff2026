@@ -124,8 +124,11 @@ export const UI = {
   alarm(m) { const tk = this.el.ticker; if (!tk) return; tk.textContent = m; tk.classList.remove('fade', 'evo'); tk.classList.add('alarm'); this.tickT = 4; },
   showEvo(grew = []) {
     const tk = this.el.ticker; if (!tk) return;
-    const names = grew.map(ty => t('z.' + ty)).join(t('evo.sep'));
-    tk.textContent = names ? t('evo.more', { types: names }) : t('evo.none');
+    if (!grew.length) tk.textContent = t('evo.none');
+    else {
+      const names = grew.map(ty => `<span style="color:${ZCOL[ty]};font-weight:900">${t('z.' + ty)}</span>`).join(t('evo.sep'));
+      tk.innerHTML = t('evo.more', { types: names });
+    }
     tk.classList.remove('fade', 'alarm'); tk.classList.add('evo');
     this.tickT = 3.6;
   },

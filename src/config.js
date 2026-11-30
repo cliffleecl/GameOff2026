@@ -31,10 +31,10 @@ export const CFG = {
   /* 四種殭屍＝四種「破解障礙」的方式；sight 只對盲衝型有意義；scale 只影響外觀大小（碰撞看 radius）
    * 名稱在 i18n.js（z.rusher…）：盲衝、繞路、拆除、跑酷 */
   ZOMBIE: {
-    rusher:     { speed: 2.8,  radius: 0.3,  dmg: 4, scale: 1,    sight: 12 },                       // 只照視線直衝、會卡在障礙前；強項：一律無視誘餌
-    pathfinder: { speed: 2.65, radius: 0.3,  dmg: 4, scale: 1,    turn: 3.6 },                       // 會繞路、預判包抄、繞開陷阱；弱點：直線較慢、轉向慣性大（怕急轉折返）、吃誘餌
-    breaker:    { speed: 2.2,  radius: 0.4,  dmg: 5, scale: 1.3,  wallDps: 60, wallCost: 2.2 },      // 弱點：全場最慢、吃誘餌；強項：約 1 秒砸爆擋路障礙、攻擊最高
-    vaulter:    { speed: 3.5,  radius: 0.26, dmg: 3, scale: 0.75, vaultSlow: 0.85, vaultCost: 1.2 },  // 弱點：不會預判、攻擊低、會踩陷阱、吃誘餌；強項：最快、會翻障礙
+    rusher:     { speed: 2.8,  radius: 0.3,  dmg: 5,  scale: 1,    sight: 12 },                       // 只照視線直衝、會卡在障礙前；強項：一律無視誘餌
+    pathfinder: { speed: 2.65, radius: 0.3,  dmg: 5,  scale: 1,    turn: 3.6 },                       // 會繞路、預判包抄、繞開陷阱；弱點：直線較慢、轉向慣性大（怕急轉折返）、吃誘餌
+    breaker:    { speed: 2.2,  radius: 0.4,  dmg: 10, scale: 1.3,  wallDps: 60, wallCost: 2.2 },      // 弱點：全場最慢、吃誘餌；強項：約 1 秒砸爆擋路障礙、攻擊最高
+    vaulter:    { speed: 3.5,  radius: 0.26, dmg: 3,  scale: 0.75, vaultSlow: 0.85, vaultCost: 1.2 },  // 弱點：不會預判、攻擊低、會踩陷阱、吃誘餌；強項：最快、會翻障礙
   },
   MEMORY: { evolveAt: 16, minGap: 6,    // 事件觸發：累積 16 點學習事件就進化一次（兩次進化至少間隔 6 秒）
             snareDanger: 0.6, dangerDecay: 0.8, dangerMax: 8, habitDecay: 0.5, fleeDecay: 0.5, pickWeight: 3,

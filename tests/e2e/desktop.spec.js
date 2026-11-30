@@ -207,6 +207,7 @@ test('屍群進化：隱藏左邊詳細面板，只用上方提示哪一種殭�
   await expect(page.locator('#report')).toBeHidden();
   await expect(page.locator('#ticker')).toHaveClass(/evo/);
   await expect(page.locator('#ticker')).toHaveText('屍群進化：拆除殭屍變多');
+  await expect(page.locator('#ticker span')).toHaveCSS('color', 'rgb(183, 124, 240)');
   // 確認出現後把倒數快轉到最後，只驗證「時間到會自己消失」
   await page.evaluate(() => { BS.UI.tickT = 0.01; });
   await expect(page.locator('#ticker')).toHaveClass(/fade/);
