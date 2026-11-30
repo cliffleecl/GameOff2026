@@ -41,9 +41,9 @@ export const CFG = {
             leadBase: 0.2, leadPerEscape: 0.06, leadMax: 1.2, learnedPerUpdate: 0.2, learnedMax: 0.6, reportFade: false,
             // 族群進化：各類型的出現權重怎麼隨你的打法改變
             evo: { start: { rusher: 1, pathfinder: 0.15, breaker: 0.05, vaulter: 0 },
-                   // 每種行為對應一種破解型：障礙擋住→拆除；翻越甩掉→跑酷；陷阱夾到、躲廢墟甩掉→繞路
+                   // 每種行為對應一種破解型：障礙擋住→拆除；翻越甩掉→跑酷；陷阱夾到、誘餌騙到、躲廢墟甩掉→繞路
                    blockToBreaker: 0.06, placedToBreaker: 0.03, vaultToVaulter: 0.08, trapToPath: 0.05,
-                   baitToPath: 0.08, losToPath: 0.06, decay: 0.72, rusherDecay: 0.05, rusherMin: 0.55,
+                   baitToPath: 0.08, losToPath: 0.06, rusherDecay: 0.05, rusherMin: 0.35,
                    trapLearn: 0.1, trapMax: 0.85, baitLearn: 0.05, baitMax: 0.8,   // 全體對陷阱、誘餌的認識
                    max: { pathfinder: 3, breaker: 2.5, vaulter: 3 } } },
 };

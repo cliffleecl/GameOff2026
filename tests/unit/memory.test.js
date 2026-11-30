@@ -44,15 +44,6 @@ describe('族群進化對應', () => {
     expect(Memory.weights).toEqual(E.start);
   });
 
-  it('改換打法後，沒再用的破解型比例會逐漸回落（障礙不會永久失效）', () => {
-    Memory.evolve(period({ stuck: 15, vaults: 10 }));
-    const peakBreaker = Memory.weights.breaker, peakVaulter = Memory.weights.vaulter;
-    Memory.evolve(period({ snared: 10 }));
-    expect(Memory.weights.breaker).toBeLessThan(peakBreaker);
-    expect(Memory.weights.vaulter).toBeLessThan(peakVaulter);
-    expect(Memory.weights.pathfinder).toBeGreaterThan(E.start.pathfinder);
-  });
-
   it('各型權重有上限', () => {
     for (let k = 0; k < 100; k++) Memory.evolve(period({ stuck: 50, vaults: 50, snared: 50 }));
     expect(Memory.weights.breaker).toBe(E.max.breaker);
