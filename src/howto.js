@@ -438,16 +438,16 @@ const ART = {
       </g>`).join('')}`, '0 0 420 292');
   },
 
-  // 5. 四種殭屍角色立繪（放在各自卡片裡，構圖緊湊不留過多空白）
-  zombie: k => svg(`<rect width="120" height="116" rx="12" fill="#131726"/>
-    <ellipse cx="60" cy="62" rx="48" ry="48" fill="url(#hwSpot-${k})"/>
-    <rect x="0" y="98" width="120" height="18" fill="#1a1f31"/>
-    <path d="M0 98h120" stroke="#2f3754" stroke-width="1.5"/>
-    <circle cx="20" cy="22" r="1.3" fill="${COL[k]}" opacity=".45"/>
-    <circle cx="100" cy="34" r="1.6" fill="${COL[k]}" opacity=".38"/>
-    <circle cx="90" cy="18" r="1.1" fill="#fff" opacity=".3"/>
-    ${k === 'vaulter' ? speedLines(48, 98, 3) : ''}
-    ${figure(k, 58, 102, { s: k === 'breaker' ? 0.9 : 1.12, run: k === 'vaulter' ? 0.9 : 0.35 })}`, '0 0 120 116'),
+  // 5. 四種殭屍角色立繪（放在各自卡片裡，比例適中）
+  zombie: k => svg(`<rect width="128" height="128" rx="12" fill="#131726"/>
+    <ellipse cx="64" cy="68" rx="50" ry="50" fill="url(#hwSpot-${k})"/>
+    <rect x="0" y="106" width="128" height="22" fill="#1a1f31"/>
+    <path d="M0 106h128" stroke="#2f3754" stroke-width="1.5"/>
+    <circle cx="22" cy="24" r="1.3" fill="${COL[k]}" opacity=".45"/>
+    <circle cx="106" cy="36" r="1.6" fill="${COL[k]}" opacity=".38"/>
+    <circle cx="96" cy="18" r="1.1" fill="#fff" opacity=".3"/>
+    ${k === 'vaulter' ? speedLines(52, 106, 3) : ''}
+    ${figure(k, 62, 110, { s: k === 'breaker' ? 0.94 : 1.15, run: k === 'vaulter' ? 0.9 : 0.35 })}`, '0 0 128 128'),
 
   // 6. 操作：電腦鍵盤＋滑鼠、手機橫向實機畫面
   keys: () => {
