@@ -155,7 +155,7 @@
   #title .tkey{position:absolute;top:0;bottom:0;right:0;left:clamp(130px,14vw,220px);width:calc(100% - clamp(130px,14vw,220px));height:100%;object-fit:cover;object-position:52% 28%;pointer-events:none}
   #title .tbg{position:absolute;inset:0;background:linear-gradient(90deg,#090e1a 0%,#090e1a clamp(130px,14vw,220px),rgba(9,14,26,.82) 26%,rgba(9,14,26,.24) 40%,rgba(9,14,26,0) 56%),linear-gradient(0deg,rgba(9,14,26,.45) 0%,rgba(9,14,26,0) 22%)}
   #title .tmain{position:relative;padding:0 0 0 clamp(36px,5.8vw,88px);display:flex;flex-direction:column;align-items:flex-start;gap:clamp(10px,2vh,18px)}
-  .logo{display:flex;flex-direction:column;line-height:.86;font-weight:900;font-style:italic;letter-spacing:.02em;font-size:clamp(48px,7.2vw,104px);text-transform:uppercase;filter:drop-shadow(0 6px 22px rgba(0,0,0,.7))}
+  .logo{display:flex;flex-direction:column;line-height:.86;font-family:"Arial Black","Segoe UI Black","Segoe UI","Helvetica Neue","Roboto",sans-serif;font-weight:900;font-style:italic;letter-spacing:.02em;font-size:clamp(48px,7.2vw,104px);text-transform:uppercase;filter:drop-shadow(0 6px 22px rgba(0,0,0,.7))}
   .logo span{position:relative;display:block;color:#f4efe2}
   .logo .l2{margin-left:.45em;color:var(--brain)}
   /* 「Shift」：兩層錯位的殘影，像畫面被推了一下 */
