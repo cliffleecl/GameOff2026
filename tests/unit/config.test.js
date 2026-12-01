@@ -22,8 +22,8 @@ describe('applyCfg／cfgDiff／resetCfg', () => {
     expect(CFG.COLS).toBe(CFG_DEFAULTS.COLS);
   });
   it('cfgDiff 只列出改過的欄位，還原後是空的', () => {
-    applyCfg({ ZOMBIE: { vaulter: { speed: 4 } } });
-    expect(cfgDiff()).toEqual({ ZOMBIE: { vaulter: { speed: 4 } } });
+    applyCfg({ ZOMBIE: { runner: { speed: 4 } } });
+    expect(cfgDiff()).toEqual({ ZOMBIE: { runner: { speed: 4 } } });
     resetCfg();
     expect(cfgDiff()).toEqual({});
   });

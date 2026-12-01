@@ -557,7 +557,7 @@ export const View = {
     };
     this.M = {
       jeans: L(0x3c4f7a), skin: L(0x93ad6c), hair: L(0x2a2522),
-      shirt: { rusher: L(0xd9483f), pathfinder: L(0xf0c94a), breaker: L(0x9b62d9), vaulter: L(0x34d1c0) },
+      shirt: { rusher: L(0xd9483f), tracker: L(0xf0c94a), breaker: L(0x9b62d9), runner: L(0x34d1c0) },
       stuck: new THREE.MeshBasicMaterial({ color: 0xffd34d }), dust: new THREE.MeshBasicMaterial({ color: 0x8f8678 }),
       obstacle: L(0x3a3f52), stripe: L(0xe9a23b),
       barBg: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6, depthTest: false }),
@@ -588,7 +588,7 @@ export const View = {
     const tm = new THREE.Mesh(geo.body, this.zMat); tm.position.y = -L.legLen; torso.add(tm);
     const joint = (parent, mesh, x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); p.add(mesh); parent.add(p); return p; };
     const l1 = joint(body, new THREE.Mesh(geo.leg, this.zMat), 0.095 * L.w, L.legLen), l2 = joint(body, new THREE.Mesh(geo.leg, this.zMat), -0.095 * L.w, L.legLen);
-    const sh = z.type === 'breaker' || z.type === 'vaulter' ? 0.35 : 0.32, sx = 0.225 * L.w;    // 肩膀：對齊新軀幹上肩位置
+    const sh = z.type === 'breaker' || z.type === 'runner' ? 0.35 : 0.32, sx = 0.225 * L.w;    // 肩膀：對齊新軀幹上肩位置
     const a1 = joint(torso, new THREE.Mesh(geo.armR, this.zMat), sx, sh), a2 = joint(torso, new THREE.Mesh(geo.armL, this.zMat), -sx, sh);
     torso.rotation.x = L.lean;
     const s = z.def.scale; body.scale.setScalar(s);
@@ -887,7 +887,7 @@ export const View = {
       o.hop += ((z.vaulting ? 0.36 : 0) - o.hop) * Math.min(1, real * 14);   // 跨越時往上跳
       o.yaw = o.yaw === undefined ? yawOf(z.dir) : lerpAngle(o.yaw, yawOf(z.dir), 1 - Math.exp(-8 * real * UI.speed));
       o.g.rotation.y = o.yaw;
-      const cadence = tp === 'breaker' ? 4.4 : tp === 'vaulter' ? 6.8 : tp === 'pathfinder' ? 5.6 : 6.2;
+      const cadence = tp === 'breaker' ? 4.4 : tp === 'runner' ? 6.8 : tp === 'tracker' ? 5.6 : 6.2;
       o.phase += dt * (z.moving ? z.def.speed * cadence : z.attacking ? (tp === 'breaker' ? 9.5 : 14) : 2.1);
       const ph = o.phase, sp = Math.sin(ph), cp = Math.cos(ph);
       let bob = 0;
@@ -906,7 +906,7 @@ export const View = {
         }
         o.torso.rotation.set(L.lean * (z.moving ? 1.1 : 0.65) + (z.attacking ? 0.22 + sp * 0.08 : 0), z.moving ? sp * 0.08 : 0, o.quirk * 0.35 + (z.moving ? cp * 0.03 : 0));
         o.body.rotation.z = z.moving ? sp * 0.045 : 0;
-      } else if (tp === 'pathfinder') {
+      } else if (tp === 'tracker') {
         // 繞路：冷靜敏捷的追蹤步伐、雙臂自然前後擺動（不僵直平舉）、待機時左右張望
         const sw = z.moving ? sp * 0.68 : 0;
         o.l1.rotation.x = sw; o.l2.rotation.x = -sw;
@@ -940,7 +940,7 @@ export const View = {
         }
         o.body.rotation.z = z.moving ? sp * 0.13 : 0;
       } else {
-        // 跑酷（vaulter）：壓低身體的高速衝刺擺臂＋翻牆時的騰空收腿張臂跑酷姿勢（呼應示意圖空中青衣殭屍）
+        // 跑酷（runner）：壓低身體的高速衝刺擺臂＋翻牆時的騰空收腿張臂跑酷姿勢（呼應示意圖空中青衣殭屍）
         const sw = z.moving ? sp * 0.88 : 0;
         if (z.vaulting) {
           o.l1.rotation.x = -1.18; o.l2.rotation.x = -0.42;

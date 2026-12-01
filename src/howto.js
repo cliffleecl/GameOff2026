@@ -8,9 +8,9 @@ const COL = {
   player: '#eb7a3c', playerDark: '#b34f1d', jeans: '#3c4f7a', jeansDark: '#263454',
   sand: '#cbb381', sandMid: '#a99162', sandDark: '#7d6944', ground: '#212534', groundDeep: '#121521',
   rusher: '#e04e45', rusherDark: '#9e2b25',
-  pathfinder: '#f0c94a', pathfinderDark: '#b58f22',
+  tracker: '#f0c94a', pathfinderDark: '#b58f22',
   breaker: '#a56ae6', breakerDark: '#6a3ca3',
-  vaulter: '#34d1c0', vaulterDark: '#1b8e84',
+  runner: '#34d1c0', vaulterDark: '#1b8e84',
   part: '#5fe0ff', gold: '#f2cb52', stripe: '#f2a83b', dark: '#2d3245',
   mark: '#ffd34d', alert: '#ff4238', brain: '#ef8fab', meat: '#c24730', bone: '#f3ebd8',
 };
@@ -53,13 +53,13 @@ const SHARED_DEFS = `<svg class="hw-defs" aria-hidden="true" width="0" height="0
   <radialGradient id="hwSpot-rusher" cx="50%" cy="48%" r="54%">
     <stop offset="0%" stop-color="#e04e45" stop-opacity=".35"/><stop offset="100%" stop-color="#e04e45" stop-opacity="0"/>
   </radialGradient>
-  <radialGradient id="hwSpot-pathfinder" cx="50%" cy="48%" r="54%">
+  <radialGradient id="hwSpot-tracker" cx="50%" cy="48%" r="54%">
     <stop offset="0%" stop-color="#f0c94a" stop-opacity=".32"/><stop offset="100%" stop-color="#f0c94a" stop-opacity="0"/>
   </radialGradient>
   <radialGradient id="hwSpot-breaker" cx="50%" cy="48%" r="54%">
     <stop offset="0%" stop-color="#a56ae6" stop-opacity=".36"/><stop offset="100%" stop-color="#a56ae6" stop-opacity="0"/>
   </radialGradient>
-  <radialGradient id="hwSpot-vaulter" cx="50%" cy="48%" r="54%">
+  <radialGradient id="hwSpot-runner" cx="50%" cy="48%" r="54%">
     <stop offset="0%" stop-color="#34d1c0" stop-opacity=".34"/><stop offset="100%" stop-color="#34d1c0" stop-opacity="0"/>
   </radialGradient>
   <filter id="hwGlow" x="-40%" y="-40%" width="180%" height="180%">
@@ -108,31 +108,31 @@ const flowArrow = (x1, y1, x2, y2, c = '#8d96b3', { dashed = false, glow = false
  */
 function figure(kind, x, y, { s = 1, flip = false, run = 0, air = false, shadow = true, torch = false } = {}) {
   const isP = kind === 'player';
-  const shirt = isP ? '#f0681e' : kind === 'rusher' ? '#b82924' : kind === 'pathfinder' ? '#ebb920' : kind === 'breaker' ? '#d8dce4' : '#15a4a4';
-  const shirtDark = isP ? '#c24c12' : kind === 'rusher' ? '#7c1816' : kind === 'pathfinder' ? '#bd8e12' : kind === 'breaker' ? '#b2b8c4' : '#0e757a';
+  const shirt = isP ? '#f0681e' : kind === 'rusher' ? '#b82924' : kind === 'tracker' ? '#ebb920' : kind === 'breaker' ? '#d8dce4' : '#15a4a4';
+  const shirtDark = isP ? '#c24c12' : kind === 'rusher' ? '#7c1816' : kind === 'tracker' ? '#bd8e12' : kind === 'breaker' ? '#b2b8c4' : '#0e757a';
   const skin = isP ? '#e3b28c' : '#5c8c48';
   const skinDark = isP ? '#c8926a' : '#416632';
-  const pants = isP ? '#222733' : kind === 'rusher' ? '#2b3230' : kind === 'pathfinder' ? '#2d415c' : kind === 'breaker' ? '#4b3b75' : '#128c8e';
+  const pants = isP ? '#222733' : kind === 'rusher' ? '#2b3230' : kind === 'tracker' ? '#2d415c' : kind === 'breaker' ? '#4b3b75' : '#128c8e';
   const pantsDark = isP ? '#171b24' : kind === 'breaker' ? '#382b59' : '#1b2432';
-  const big = kind === 'breaker' ? 1.2 : kind === 'vaulter' ? 0.9 : 1;
-  const lean = kind === 'rusher' ? 20 : kind === 'vaulter' ? 26 : isP ? (run > 0.5 ? 16 : 8) : kind === 'pathfinder' ? 7 : 6;
-  const eyeCol = kind === 'rusher' ? '#ff2e22' : kind === 'pathfinder' ? '#ffe838' : kind === 'breaker' ? '#ff6a1a' : '#40fff2';
+  const big = kind === 'breaker' ? 1.2 : kind === 'runner' ? 0.9 : 1;
+  const lean = kind === 'rusher' ? 20 : kind === 'runner' ? 26 : isP ? (run > 0.5 ? 16 : 8) : kind === 'tracker' ? 7 : 6;
+  const eyeCol = kind === 'rusher' ? '#ff2e22' : kind === 'tracker' ? '#ffe838' : kind === 'breaker' ? '#ff6a1a' : '#40fff2';
 
   const gShadow = shadow && !air
     ? `<ellipse cx="${x}" cy="${y + 1}" rx="${16 * s * big}" ry="${4.2 * s * big}" fill="#05070e" opacity=".62"/>`
     : '';
 
   // 腿部＋鞋子（依各角色褲色與跑酷白色側條紋）
-  const legStripe = kind === 'vaulter' ? `<path d="M4 -26L${8 + run * 8} -5" stroke="#f0f6fa" stroke-width="1.6" fill="none"/>` : '';
+  const legStripe = kind === 'runner' ? `<path d="M4 -26L${8 + run * 8} -5" stroke="#f0f6fa" stroke-width="1.6" fill="none"/>` : '';
   const legs = air
     ? `<path d="M-4 -27L-14 -16L-8 -7" stroke="${pantsDark}" stroke-width="6.5" fill="none"/>
        <path d="M-8 -7l-6 2" stroke="#1b1f2e" stroke-width="5"/>
        <path d="M4 -27L13 -15L22 -17" stroke="${pants}" stroke-width="6.5" fill="none"/>
        <path d="M22 -17l6 2" stroke="${isP ? '#f4f0e8' : '#24293a'}" stroke-width="5"/>`
     : `<path d="M-3 -27L${-7 - run * 8} -4" stroke="${pantsDark}" stroke-width="6.5" fill="none"/>
-       <path d="M${-7 - run * 8} -3h7" stroke="${kind === 'vaulter' ? '#f0f6fa' : '#181c29'}" stroke-width="5"/>
+       <path d="M${-7 - run * 8} -3h7" stroke="${kind === 'runner' ? '#f0f6fa' : '#181c29'}" stroke-width="5"/>
        <path d="M3 -27L${7 + run * 8} -4" stroke="${pants}" stroke-width="6.5" fill="none"/>${legStripe}
-       <path d="M${7 + run * 8} -3h8" stroke="${isP ? '#efe9dc' : kind === 'vaulter' ? '#f0f6fa' : '#252b3d'}" stroke-width="5"/>`;
+       <path d="M${7 + run * 8} -3h8" stroke="${isP ? '#efe9dc' : kind === 'runner' ? '#f0f6fa' : '#252b3d'}" stroke-width="5"/>`;
 
   let backArm = '', frontArm = '', backGear = '', headGear = '', torchBeam = '', extraTorso = '';
   if (isP) {
@@ -160,7 +160,7 @@ function figure(kind, x, y, { s = 1, flip = false, run = 0, air = false, shadow 
     extraTorso = `<path d="M-8 -25l4 -4 4 4 4 -4 4 4" stroke="${pants}" stroke-width="2.2" fill="none"/>
       <rect x="-5" y="-36" width="5" height="5" fill="${skinDark}" opacity=".8"/>`;
     headGear = `<path d="M-6 -67l3 -4 4 3 4 -3" stroke="#242026" stroke-width="2.2" fill="none"/>`;
-  } else if (kind === 'pathfinder') {
+  } else if (kind === 'tracker') {
     // 繞路：黃色長版大衣／風衣＋棕色大背包（含天線與睡袋捲）＋深灰內搭＋無帽棕色碎髮
     backGear = `<rect x="-20" y="-54" width="13" height="24" rx="4" fill="#45372a" stroke="#2b2119" stroke-width="1.4"/>
       <rect x="-19" y="-58" width="11" height="5" rx="2.5" fill="#332920"/>
@@ -186,7 +186,7 @@ function figure(kind, x, y, { s = 1, flip = false, run = 0, air = false, shadow 
     headGear = `<path d="M-11 -66c0 -9 22 -9 22 0Z" fill="#eef1f6" stroke="#9aa3b5" stroke-width="1.2"/>
       <path d="M-12 -66h26" stroke="#d0d7e3" stroke-width="3"/>
       <path d="M-4 -72c4 -2 9 -2 12 1" stroke="#fff" stroke-width="1.6" opacity=".8" fill="none"/>`;
-  } else if (kind === 'vaulter') {
+  } else if (kind === 'runner') {
     // 跑酷：青綠高領拉鍊運動套裝＋白色賽車條紋＋無頭帶俐落綠頭
     backArm = `<path d="M-2 -45L-14 -36" stroke="${shirtDark}" stroke-width="4.8" fill="none"/>`;
     frontArm = `<path d="M4 -46L18 -40L24 -44" stroke="${shirt}" stroke-width="5" fill="none"/>
@@ -196,7 +196,7 @@ function figure(kind, x, y, { s = 1, flip = false, run = 0, air = false, shadow 
       <path d="M4 -51v25" stroke="#f0f6fa" stroke-width="1.8"/>`;
   }
 
-  const torsoW = kind === 'breaker' ? 20 : kind === 'vaulter' ? 14 : 17;
+  const torsoW = kind === 'breaker' ? 20 : kind === 'runner' ? 14 : 17;
   const torso = `<rect x="${-torsoW / 2}" y="-51" width="${torsoW}" height="27" rx="6" fill="${shirt}"/>
     <path d="M${-torsoW / 2 + 2} -50h${torsoW / 2 - 2}v25h${-(torsoW / 2 - 2)}a5 5 0 0 1 -2 -4v-17a4 4 0 0 1 2 -4Z" fill="${shirtDark}" opacity=".42"/>
     ${extraTorso}`;
@@ -415,7 +415,7 @@ const ART = {
       <!-- 卡 2：陷阱 -->
       ${card(147, 'trap', `
         ${trap(46, 152, true)}
-        ${figure('vaulter', 46, 150, { s: 0.78, run: 0.1 })}
+        ${figure('runner', 46, 150, { s: 0.78, run: 0.1 })}
         ${stunStars(48, 78)}
         ${speedLines(88, 146, 3)}
         ${figure('player', 102, 150, { s: 0.78, run: 1 })}`)}
@@ -424,15 +424,15 @@ const ART = {
         ${figure('player', 24, 150, { s: 0.76 })}
         <path d="M36 106 Q68 58 92 140" stroke="#ffe18c" stroke-width="2" stroke-dasharray="4 4" fill="none" opacity=".8"/>
         ${meat(92, 150, true)}
-        ${figure('pathfinder', 62, 150, { s: 0.68, run: 0.6 })}`)}`, '0 0 420 260');
+        ${figure('tracker', 62, 150, { s: 0.68, run: 0.6 })}`)}`, '0 0 420 260');
   },
 
   // 4. 屍群會學：頂部發光屍腦條 + 四條進化對應卡（四招對四型）
   evo: () => {
     const rows = [
       { k: 'breaker', y: 66, col: COL.breaker, left: `${barrier(22, 42, 42)}` },
-      { k: 'vaulter', y: 126, col: COL.vaulter, left: `<g transform="translate(12 42) scale(.58)">${sandbags(0, 0, 3, 2)}</g><path d="M18 24 Q42 -2 68 20" stroke="#5fe0ff" stroke-width="2.3" stroke-dasharray="4 4" fill="none"/>` },
-      { k: 'pathfinder', y: 186, col: COL.pathfinder, left: `<g transform="translate(28 40) scale(.62)">${trap(0, 0)}</g><g transform="translate(56 12)"><rect x="0" y="5" width="24" height="25" rx="3" fill="#464d66" stroke="#252a3a" stroke-width="1.4"/><path d="M5 5V0M12 5V2M19 5V1" stroke="#7d86a3" stroke-width="1.5"/><path d="M4 14l7 4 6 -3" stroke="#1e2230" stroke-width="1.3" fill="none"/></g>` },
+      { k: 'runner', y: 126, col: COL.runner, left: `<g transform="translate(12 42) scale(.58)">${sandbags(0, 0, 3, 2)}</g><path d="M18 24 Q42 -2 68 20" stroke="#5fe0ff" stroke-width="2.3" stroke-dasharray="4 4" fill="none"/>` },
+      { k: 'tracker', y: 186, col: COL.tracker, left: `<g transform="translate(28 40) scale(.62)">${trap(0, 0)}</g><g transform="translate(56 12)"><rect x="0" y="5" width="24" height="25" rx="3" fill="#464d66" stroke="#252a3a" stroke-width="1.4"/><path d="M5 5V0M12 5V2M19 5V1" stroke="#7d86a3" stroke-width="1.5"/><path d="M4 14l7 4 6 -3" stroke="#1e2230" stroke-width="1.3" fill="none"/></g>` },
       { k: 'rusher', y: 246, col: COL.rusher, left: `<g transform="translate(42 36) scale(.86)">${meat(0, 0, true)}</g>` },
     ];
     return svg(`<rect width="420" height="310" rx="16" fill="url(#hwSky)"/>
@@ -464,8 +464,8 @@ const ART = {
     <circle cx="20" cy="22" r="1.3" fill="${COL[k]}" opacity=".45"/>
     <circle cx="108" cy="34" r="1.6" fill="${COL[k]}" opacity=".38"/>
     <circle cx="98" cy="16" r="1.1" fill="#fff" opacity=".3"/>
-    ${k === 'vaulter' ? speedLines(50, 110, 3) : ''}
-    ${figure(k, 62, 115, { s: k === 'breaker' ? 0.98 : k === 'vaulter' ? 1.32 : 1.28, run: k === 'vaulter' ? 0.9 : 0.35 })}`, '0 0 128 128'),
+    ${k === 'runner' ? speedLines(50, 110, 3) : ''}
+    ${figure(k, 62, 115, { s: k === 'breaker' ? 0.98 : k === 'runner' ? 1.32 : 1.28, run: k === 'runner' ? 0.9 : 0.35 })}`, '0 0 128 128'),
 
   // 6. 操作：電腦鍵盤＋滑鼠、手機橫向實機畫面（收緊邊距讓圖面更飽滿）
   keys: () => {
@@ -516,7 +516,7 @@ const PAGES = [
   { k: 'run', art: ART.run },
   { k: 'items', art: ART.items },
   { k: 'evo', art: ART.evo },
-  { k: 'zombies', art: () => `<div class="hw-zgrid">${['rusher', 'pathfinder', 'breaker', 'vaulter'].map(z =>
+  { k: 'zombies', art: () => `<div class="hw-zgrid">${['rusher', 'tracker', 'breaker', 'runner'].map(z =>
       `<div class="hw-z" style="--zc:${COL[z]}">${ART.zombie(z)}<b data-i18n="z.${z}"></b><small data-i18n-html="how.z.${z}"></small></div>`).join('')}</div>` },
   { k: 'ctrl', art: () => `<div class="hw-ctrl"><div><b data-i18n="how.ctrl.pc"></b>${ART.keys()}<small data-i18n-html="how.ctrl.pcKeys"></small></div>
       <div><b data-i18n="how.ctrl.mobile"></b>${ART.phone()}<small data-i18n-html="how.ctrl.mobileKeys"></small></div></div>` },

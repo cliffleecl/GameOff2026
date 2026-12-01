@@ -14,7 +14,7 @@ const store = {   // localStorage 可能被擋（無痕、iframe），讀寫都�
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* 存不了就算了 */ } },
 };
-const ZCOL = { rusher: '#ff5a4e', pathfinder: '#f0c94a', breaker: '#b77cf0', vaulter: '#34d1c0' };
+const ZCOL = { rusher: '#ff5a4e', tracker: '#f0c94a', breaker: '#b77cf0', runner: '#34d1c0' };
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /* ============================== UI ============================== */

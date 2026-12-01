@@ -25,7 +25,7 @@ function runFor(sec, zs) {
 }
 
 describe('站在矮牆上', () => {
-  for (const type of ['rusher', 'pathfinder', 'breaker']) {
+  for (const type of ['rusher', 'tracker', 'breaker']) {
     it(`${type}（翻不過牆）走到牆邊也抓得到你`, () => {
       const z = Game.spawnZombie(type, undefined, idx(6, 10));
       z.mode = 'chase'; z.repath = 0;
@@ -34,7 +34,7 @@ describe('站在矮牆上', () => {
   }
 
   it('從牆後面繞過來也一樣（目標格過不去 → 改走到旁邊）', () => {
-    const z = Game.spawnZombie('pathfinder', undefined, idx(14, 3));
+    const z = Game.spawnZombie('tracker', undefined, idx(14, 3));
     z.mode = 'chase'; z.repath = 0;
     expect(runFor(10, [z])).toBeLessThan(CFG.PLAYER.hp);
   });

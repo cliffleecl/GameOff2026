@@ -85,17 +85,17 @@ const HEAD_PROFILE = [
 /* ============================== 殭屍 ==============================
  * 統一採用 5~6 邊切面低面數造型，與都市建築和概念圖風格一致：
  *   盲衝（rusher）：破爛深紅短袖上衣、露膚撕裂衣角、深色破褲、發光紅眼、駝背前撲
- *   繞路（pathfinder）：分層式亮黃長版開襟風衣（深灰內搭＋左右分開外衣片＋肩片＋立領翻領＋腰帶＋大背包）、無帽、發光黃眼
+ *   繞路（tracker）：分層式亮黃長版開襟風衣（深灰內搭＋左右分開外衣片＋肩片＋立領翻領＋腰帶＋大背包）、無帽、發光黃眼
  *   拆除（breaker）：寬肩壯碩體型、白汗衫＋紫色吊帶工作服、切面白色安全帽、右手巨型大鐵鎚、發光橘紅眼
- *   跑酷（vaulter）：修長敏捷體態、青綠色高領拉鍊運動套裝＋白色條紋、運動鞋、發光青眼 */
+ *   跑酷（runner）：修長敏捷體態、青綠色高領拉鍊運動套裝＋白色條紋、運動鞋、發光青眼 */
 const ZSKIN = 0x5c8c48, ZSKIN_D = 0x416632, ZEYE_BG = 0x1a2416, ZMOUTH = 0x1a1216, ZTOOTH = 0xcac6b4;
 const SHOE = 0x1e2128, HAIR = 0x242026;
 
 export const ZOMBIE_LOOK = {
   rusher:     { shirt: 0xb82924, shirt2: 0x7c1816, pants: 0x2b3230, eye: 0xff2e22, lean: 0.30, reach: -1.35, legLen: 0.35, w: 0.98 },
-  pathfinder: { shirt: 0xebb920, shirt2: 0xbd8e12, pants: 0x2d415c, eye: 0xffe838, lean: 0.10, reach: -0.45, legLen: 0.35, w: 1.0 },
+  tracker: { shirt: 0xebb920, shirt2: 0xbd8e12, pants: 0x2d415c, eye: 0xffe838, lean: 0.10, reach: -0.45, legLen: 0.35, w: 1.0 },
   breaker:    { shirt: 0xd8dce4, shirt2: 0x5d4b8c, pants: 0x4b3b75, eye: 0xff6a1a, lean: 0.14, reach: -0.45, legLen: 0.33, w: 1.24 },
-  vaulter:    { shirt: 0x15a4a4, shirt2: 0x0e757a, pants: 0x128c8e, eye: 0x40fff2, lean: 0.38, reach: -0.70, legLen: 0.42, w: 0.94 },
+  runner:    { shirt: 0x15a4a4, shirt2: 0x0e757a, pants: 0x128c8e, eye: 0x40fff2, lean: 0.38, reach: -0.70, legLen: 0.42, w: 0.94 },
 };
 
 /** 6 邊切面殭屍頭顱（稜角臉龐＋眉骨＋凹陷眼窩＋發光雙眼＋張口利齒） */
@@ -121,7 +121,7 @@ function addZombieHead(P, hY, eyeColor, skin = ZSKIN, skinD = ZSKIN_D, sx = 1.0,
 /** 殭屍身體（不含手腳）：原點在腳底，前方是 +z */
 function zombieBody(type) {
   const L = ZOMBIE_LOOK[type], w = L.w, hip = L.legLen, P = [];
-  const tH = type === 'breaker' ? 0.39 : type === 'vaulter' ? 0.40 : 0.36;
+  const tH = type === 'breaker' ? 0.39 : type === 'runner' ? 0.40 : 0.36;
   const hY = hip + tH + 0.18;
 
   if (type === 'rusher') {
@@ -140,7 +140,7 @@ function zombieBody(type) {
     P.push(part(TB(0.10, 0.11, 0.13, 0.14, 0.032), HAIR, [-0.02, hY + 0.132, -0.03], [-0.18, 0.2, 0.1]));
     P.push(part(CONE(0.036, 0.072, 4), HAIR, [-0.055, hY + 0.155, -0.02], [-0.35, 0, 0.42]));
     P.push(part(CONE(0.03, 0.06, 4), HAIR, [0.042, hY + 0.15, 0.01], [0.15, 0, -0.35]));
-  } else if (type === 'pathfinder') {
+  } else if (type === 'tracker') {
     // 繞路：多層次「黃色長版開襟風衣／大衣」（深灰內搭＋左右分開外衣片＋外擴後擺＋風衣肩片＋立領大翻領＋腰帶＋大背包），無帽
     // 1. 內層：深灰修身內搭衣與褲頭（從大衣正面開襟縫隙清楚露出，製造分層立體感）
     const innerProf = [[0.001, 0], [0.128, 0.01], [0.135, 0.14], [0.16, 0.30], [0.145, 0.355], [0.068, 0.37], [0.001, 0.37]];
@@ -197,7 +197,7 @@ function zombieBody(type) {
     P.push(part(B(0.04, 0.034, 0.22), 0xf6f8fc, [0, hY + 0.185, 0.015]));
     P.push(part(CYL(0.175, 0.185, 0.024, 7), 0xd0d7e3, [0, hY + 0.068, 0.018], [0, 0, 0], [1.0, 1, 1.05]));
     P.push(part(TB(0.15, 0.09, 0.18, 0.11, 0.022), 0xdde2ec, [0, hY + 0.064, 0.165], [0.12, 0, 0]));
-  } else if (type === 'vaulter') {
+  } else if (type === 'runner') {
     // 跑酷：修長 6 邊敏捷體態、青綠色高領拉鍊外套＋白色拉鍊線與肩側賽車條紋
     const athProf = [[0.001, 0], [0.122, 0.01], [0.132, 0.14], [0.174, 0.32], [0.152, 0.39], [0.072, 0.41], [0.001, 0.41]];
     P.push(part(LATHE(athProf, 6, w, 0.66), L.shirt, [0, hip, 0], [0, Math.PI / 6, 0]));
@@ -215,15 +215,15 @@ function zombieBody(type) {
 /** 5~6 邊切面殭屍手臂（原點＝肩膀，往下垂；與建築低面數切面風格一致） */
 function zombieArm(type, right) {
   const L = ZOMBIE_LOOK[type], P = [];
-  const len = type === 'vaulter' ? 0.38 : type === 'breaker' ? 0.38 : 0.33;
-  const r = type === 'breaker' ? 0.072 : type === 'vaulter' ? 0.048 : 0.052;
+  const len = type === 'runner' ? 0.38 : type === 'breaker' ? 0.38 : 0.33;
+  const r = type === 'breaker' ? 0.072 : type === 'runner' ? 0.048 : 0.052;
 
   if (type === 'rusher') {
     P.push(part(OCT(r * 1.15), L.shirt, [0, -0.01, 0]));
     P.push(part(CYL(r * 1.12, r * 1.02, 0.11, 5), L.shirt, [0, -0.06, 0]));
     P.push(part(CYL(r * 0.92, r * 0.70, len - 0.10, 5), right ? ZSKIN_D : ZSKIN, [0, -0.11 - (len - 0.10) / 2, 0]));
     P.push(part(TB(r * 1.4, r * 1.4, r * 1.1, r * 1.6, 0.068), ZSKIN_D, [0, -len - 0.02, 0.012]));
-  } else if (type === 'pathfinder') {
+  } else if (type === 'tracker') {
     P.push(part(OCT(r * 1.15), L.shirt, [0, -0.01, 0]));
     P.push(part(CYL(r * 1.12, r * 0.92, len - 0.02, 5), L.shirt, [0, -(len - 0.02) / 2, 0]));
     P.push(part(CYL(r * 1.02, r * 1.02, 0.036, 5), L.shirt2, [0, -len + 0.01, 0]));
@@ -253,13 +253,13 @@ function zombieArm(type, right) {
 /** 5~6 邊切面殭屍腿部（原點＝髖關節，往下垂） */
 function zombieLeg(type) {
   const L = ZOMBIE_LOOK[type], len = L.legLen;
-  const r = type === 'vaulter' ? 0.056 : type === 'breaker' ? 0.082 : 0.068;
+  const r = type === 'runner' ? 0.056 : type === 'breaker' ? 0.082 : 0.068;
   const P = [];
-  if (type === 'pathfinder') {
+  if (type === 'tracker') {
     P.push(part(CYL(r, r * 0.86, len * 0.52, 5), L.pants, [0, -len * 0.26, 0]));
     P.push(part(CYL(r * 0.92, r * 0.82, len * 0.44, 5), SHOE, [0, -len * 0.72, 0]));
     P.push(part(TB(r * 1.6, r * 2.1, r * 1.85, r * 2.75, 0.058), SHOE, [0, -len + 0.03, 0.032]));
-  } else if (type === 'vaulter') {
+  } else if (type === 'runner') {
     P.push(part(CYL(r, r * 0.76, len - 0.05, 5), L.pants, [0, -(len - 0.05) / 2, 0]));
     P.push(part(B(r * 2.02, len - 0.07, 0.02), 0xf0f6fa, [0, -(len - 0.05) / 2, 0]));
     P.push(part(TB(r * 1.6, r * 2.1, r * 1.85, r * 2.75, 0.048), 0xf0f6fa, [0, -len + 0.034, 0.032]));

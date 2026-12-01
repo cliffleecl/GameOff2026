@@ -18,10 +18,10 @@ Object.assign(Game, {
       let c = 1 + hash01(i, z.seed) * 0.6;
       const cell = Grid.cells[i];
       if (Game.knowsTrap(z) && cell && cell.type === 'trap') c += 8;          // 認得陷阱：任何陷阱都繞開
-      if (Grid.low[i]) { if (t === 'vaulter') c += z.def.vaultCost; else if (t === 'breaker') c += z.def.wallCost; else return Infinity; }   // 矮牆：跑酷可翻、拆除可砸爆
+      if (Grid.low[i]) { if (t === 'runner') c += z.def.vaultCost; else if (t === 'breaker') c += z.def.wallCost; else return Infinity; }   // 矮牆：跑酷可翻、拆除可砸爆
       else if (Grid.isObstacle(i)) {
         if (t === 'breaker') c += z.def.wallCost;
-        else if (t === 'vaulter') c += z.def.vaultCost;
+        else if (t === 'runner') c += z.def.vaultCost;
         else return Infinity;                                           // 盲衝、繞路：過不去
       }
       return c;
@@ -39,7 +39,7 @@ Object.assign(Game, {
   },
   planZombie(z) {
     const P = this.player, B = CFG.BUILD.bait;
-    z.repath = (z.type === 'pathfinder' ? 0.35 : z.type === 'vaulter' ? 0.4 : 0.6) + Math.random() * 0.25;
+    z.repath = (z.type === 'tracker' ? 0.35 : z.type === 'runner' ? 0.4 : 0.6) + Math.random() * 0.25;
     if (z.baitT >= 0 && !(Grid.cells[z.baitT] && Grid.cells[z.baitT].type === 'bait')) z.baitT = -1;
     let goal = cellOf(P.x, P.y);
     if (z.mode === 'wander' && z.baitT < 0) {
@@ -198,7 +198,7 @@ Object.assign(Game, {
     if (onObs && !z.vaulting) FX.vault(z);
     z.vaulting = onObs;
     const sp = z.def.speed * (z.slow > 0 ? CFG.BUILD.trap.slow : 1) * (onObs ? z.def.vaultSlow : 1) * (z.mode === 'wander' ? CFG.WANDER.speedMul : 1);
-    const turn = z.def.turn || (z.type === 'vaulter' ? 9 : 6);
+    const turn = z.def.turn || (z.type === 'runner' ? 9 : 6);
     steer(z, dx / d, dy / d, sp, turn, dt);
     if (Math.hypot(z.mvx, z.mvy) > 0.1) z.dir = Math.atan2(z.mvy, z.mvx);
     z.moving = true;

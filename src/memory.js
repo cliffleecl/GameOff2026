@@ -32,17 +32,17 @@ export const Memory = {
     const g = {
       rusher: E.baitToRusher * p.baited,                                              // 誘餌 → 盲衝（無視誘餌）
       breaker: E.blockToBreaker * p.stuck + E.placedToBreaker * p.placed,             // 障礙 → 拆除
-      vaulter: E.vaultToVaulter * p.vaults,                                           // 翻越 → 跑酷
-      pathfinder: E.losToPath * p.losEsc + E.trapToPath * p.snared,                   // 陷阱、躲廢墟 → 繞路
+      runner: E.vaultToVaulter * p.vaults,                                           // 翻越 → 跑酷
+      tracker: E.losToPath * p.losEsc + E.trapToPath * p.snared,                   // 陷阱、躲廢墟 → 繞路
     };
-    const any = g.rusher + g.breaker + g.vaulter + g.pathfinder > 0;
+    const any = g.rusher + g.breaker + g.runner + g.tracker > 0;
     for (const ty of TYPES) {
       if (g[ty] > 0) w[ty] = Math.min(E.max[ty], w[ty] + g[ty]);
       else { w[ty] *= E.decay; if (w[ty] < 0.01) w[ty] = 0; }
     }
     if (!any) {
-      w.pathfinder = Math.min(E.max.pathfinder, w.pathfinder + E.kiteToPath);
-      w.vaulter = Math.min(E.max.vaulter, w.vaulter + E.kiteToVaulter);
+      w.tracker = Math.min(E.max.tracker, w.tracker + E.kiteToPath);
+      w.runner = Math.min(E.max.runner, w.runner + E.kiteToVaulter);
     }
     if (TYPES.reduce((a, ty) => a + w[ty], 0) <= 0) w.rusher = E.start.rusher;
   },
@@ -80,4 +80,4 @@ export const Memory = {
 };
 
 /** 只有繞路型認得並繞開陷阱（盲衝、拆除、跑酷不會學會避開陷阱） */
-export function knowsTrap(z) { return z.type === 'pathfinder'; }
+export function knowsTrap(z) { return z.type === 'tracker'; }

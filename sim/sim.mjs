@@ -64,7 +64,7 @@ export function run({ nobuild = NOBUILD } = {}) {
         if (nz) {
           const back = Math.atan2(nz.y - P.y, nz.x - P.x), fb = P.face + Math.PI;
           const da = Math.abs(Math.atan2(Math.sin(back - fb), Math.cos(back - fb)));
-          if (da < 0.8 && Game.materials >= CFG.ITEM_COST) { Game.drop(nz.type === 'vaulter' ? 'trap' : 'obstacle'); lastDrop = t; }
+          if (da < 0.8 && Game.materials >= CFG.ITEM_COST) { Game.drop(nz.type === 'runner' ? 'trap' : 'obstacle'); lastDrop = t; }
         }
       }
     } else if (target) Game.moveTo(target[0], target[1]);

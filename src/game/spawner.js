@@ -29,7 +29,7 @@ Object.assign(Game, {
       }
       if (x < 0) return null;
     }
-    const z = { id: this.nextId++, type, def, x: x + 0.5, y: y + 0.5, r: def.radius, vault: type === 'vaulter',
+    const z = { id: this.nextId++, type, def, x: x + 0.5, y: y + 0.5, r: def.radius, vault: type === 'runner',
                 cell: idx(x, y), path: [], pi: 0, mvx: 0, mvy: 0, repath: 0, atkCd: 0.6, kx: 0, ky: 0, slow: 0, stun: 0, flash: 0,
                 mode: 'chase', modeT: 0, waiting: false, ambush: -1, roam: -1, baitT: -1, baitSeen: {}, alertT: 0, farT: 0, lostT: 0,
                 lastSeen: null, stuckT: 0, stuckCells: {}, detourT: 0, stuckMark: 0, vaulting: false, baitCheckT: 0, hadSight: false, unseenT: 0,
@@ -42,7 +42,7 @@ Object.assign(Game, {
   spawnLearned() {
     const type = this.rollType(), P = this.player, n = Memory.updates;
     // 繞路殭屍：從你「正在跑去的方向」冒出來包抄，並預判你的路線
-    if (type === 'pathfinder') {
+    if (type === 'tracker') {
       const sp = Math.hypot(P.mvx, P.mvy), z = this.spawnZombie(type, sp > 0.5 ? Math.atan2(P.mvy, P.mvx) : undefined);
       if (z) z.mode = 'predict'; return;
     }
@@ -54,7 +54,7 @@ Object.assign(Game, {
           if (!Grid.blocks(idx(ax, ay), false)) { const z = this.spawnZombie(type, undefined, idx(ax, ay)); if (z) { z.mode = 'ambush'; z.ambush = t; } return; }
         }
       }
-      if (type === 'pathfinder') { const z = this.spawnZombie(type); if (z) z.mode = 'predict'; return; }   // 只有繞路型會預判
+      if (type === 'tracker') { const z = this.spawnZombie(type); if (z) z.mode = 'predict'; return; }   // 只有繞路型會預判
     }
     this.spawnZombie(type);
   },
@@ -63,7 +63,7 @@ Object.assign(Game, {
   makeWanderer(z) { if (!z) return; z.mode = 'wander'; z.home = cellOf(z.x, z.y); z.roam = -1; z.lastSeen = null; z.lostT = 0; z.farT = 0; z.close = false; z.repath = 0; },
   /** 被看到了：這隻開始追；第一次被發現時，屍群才開始派追兵 */
   spot(z) {
-    z.mode = z.type === 'pathfinder' ? 'predict' : 'chase'; z.alertT = 0.9; z.repath = 0; FX.alert(z);
+    z.mode = z.type === 'tracker' ? 'predict' : 'chase'; z.alertT = 0.9; z.repath = 0; FX.alert(z);
     if (!this.spotted) { this.spotted = true; this.spawnT = 2; this.hordeT = CFG.HORDE.first; FX.msg(t('msg.spotted')); }
   },
   chasers() { let n = 0; for (const z of this.zombies) if (z.mode !== 'wander') n++; return n; },
@@ -94,7 +94,7 @@ Object.assign(Game, {
       if (this.hordeGap <= 0) {
         this.hordeGap = H.gap; this.hordeQueue--;
         const z = this.spawnZombie(this.rollType(), this.hordeDir);
-        if (z && z.type === 'pathfinder') z.mode = 'predict';
+        if (z && z.type === 'tracker') z.mode = 'predict';
       }
     }
   },

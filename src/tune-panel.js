@@ -7,7 +7,7 @@ import { UI } from './ui.js';
 const LABEL = {
   _: '一般', PLAYER: '玩家', PARTS: '零件', SCRAP: '材料箱', SPAWN: '殭屍生成', HORDE: '屍潮', EVAC: '撤離', WANDER: '遊蕩殭屍',
   MAP: '地圖生成（重開一局生效）', BUILD: '道具', ZOMBIE: '殭屍各型', MEMORY: '學習與進化',
-  obstacle: '障礙', trap: '陷阱', bait: '誘餌', rusher: '盲衝', pathfinder: '繞路', breaker: '拆除', vaulter: '跑酷', evo: '族群進化', start: '開場權重', max: '權重上限',
+  obstacle: '障礙', trap: '陷阱', bait: '誘餌', rusher: '盲衝', tracker: '繞路', breaker: '拆除', runner: '跑酷', evo: '族群進化', start: '開場權重', max: '權重上限',
 };
 
 /** 依預設值的大小猜一個合理的拖拉範圍 */

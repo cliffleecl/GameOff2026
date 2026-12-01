@@ -237,7 +237,7 @@ test('效能：40 隻殭屍時的幀時間（記錄用，軟體繪圖下只當�
   await start(page);
   await page.evaluate(() => {
     const G = BS.Game; G.player.hp = 1e9;
-    for (let k = 0; k < 40; k++) G.spawnZombie(['rusher', 'pathfinder', 'breaker', 'vaulter'][k % 4]);
+    for (let k = 0; k < 40; k++) G.spawnZombie(['rusher', 'tracker', 'breaker', 'runner'][k % 4]);
   });
   const ms = await page.evaluate(() => new Promise(res => {
     const ts = []; let last = performance.now();

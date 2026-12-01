@@ -77,7 +77,7 @@ describe('誘餌', () => {
     r.x = ix(b) + 0.5; r.y = iy(b) + 0.5;
     Game.trackCell(r);
     expect(r.stun).toBe(0);
-    for (const ty of ['pathfinder', 'breaker', 'vaulter']) {
+    for (const ty of ['tracker', 'breaker', 'runner']) {
       const z = Game.spawnZombie(ty, undefined, idx(14, 10));
       Game.checkBait(z);
       expect(z.baitT, ty).toBe(b);
@@ -140,7 +140,7 @@ describe('道具壽命與進化前盲衝限定', () => {
     Game.drop('bait');
     const [b] = cellsOf('bait');
     expect(Grid.cells[b].life).toBe(CFG.BUILD.bait.life);
-    const z = Game.spawnZombie('pathfinder', undefined, idx(15, 10));
+    const z = Game.spawnZombie('tracker', undefined, idx(15, 10));
     Game.checkBait(z);
     expect(z.baitT).toBe(b);
     for (let k = 0; k < 20; k++) Game.update(0.1);   // 約 2 秒：誘餌還在，殭屍維持被吸引
@@ -154,7 +154,7 @@ describe('道具壽命與進化前盲衝限定', () => {
   it('陷阱觸發 uses 次（8 次）後會損毀消失', () => {
     Game.drop('trap');
     const [tCell] = cellsOf('trap');
-    const z = Game.spawnZombie('vaulter', undefined, idx(11, 10));
+    const z = Game.spawnZombie('runner', undefined, idx(11, 10));
     for (let k = 0; k < CFG.BUILD.trap.uses; k++) {
       z.cell = -1; z.x = ix(tCell) + 0.5; z.y = iy(tCell) + 0.5;
       Game.trackCell(z);

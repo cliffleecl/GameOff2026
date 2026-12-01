@@ -32,20 +32,20 @@ export const CFG = {
    * 名稱在 i18n.js（z.rusher…）：盲衝、繞路、拆除、跑酷 */
   ZOMBIE: {
     rusher:     { speed: 3.3,  radius: 0.3,  dmg: 5,  scale: 1,    sight: 12, turn: 1.8 },            // 比主角快，但轉向慣性大（急轉後會繼續往原方向衝一小段）、無視誘餌
-    pathfinder: { speed: 2.7,  radius: 0.3,  dmg: 5,  scale: 1,    turn: 10 },                       // 會繞路、反應快、預判包抄（可被假動作騙走）、繞開陷阱、吃誘餌
+    tracker: { speed: 2.7,  radius: 0.3,  dmg: 5,  scale: 1,    turn: 10 },                       // 會繞路、反應快、預判包抄（可被假動作騙走）、繞開陷阱、吃誘餌
     breaker:    { speed: 2.2,  radius: 0.4,  dmg: 10, scale: 1.3,  wallDps: 60, wallCost: 2.2 },      // 弱點：全場最慢、吃誘餌；強項：約 1 秒砸爆擋路障礙與矮牆、攻擊最高
-    vaulter:    { speed: 3.6,  radius: 0.26, dmg: 3,  scale: 0.75, vaultSlow: 0.85, vaultCost: 1.2 },  // 弱點：不會預判、攻擊低、會踩陷阱、吃誘餌；強項：最快、會翻障礙
+    runner:    { speed: 3.6,  radius: 0.26, dmg: 3,  scale: 0.75, vaultSlow: 0.85, vaultCost: 1.2 },  // 弱點：不會預判、攻擊低、會踩陷阱、吃誘餌；強項：最快、會翻障礙
   },
   MEMORY: { evolveAt: 16, minGap: 6,    // 事件觸發：累積 16 點學習事件就進化一次（兩次進化至少間隔 6 秒）
             snareDanger: 0.6, dangerDecay: 0.8, dangerMax: 8, habitDecay: 0.5, fleeDecay: 0.5, pickWeight: 3,
             leadBase: 0.2, leadPerEscape: 0.06, leadMax: 1.2, learnedPerUpdate: 0.2, learnedMax: 0.6, reportFade: false,
             // 族群進化（動態換陣）：近期常用的招→對應類型變多；沒用到的類型衰減（不保底盲衝）
-            evo: { start: { rusher: 1, pathfinder: 0.15, breaker: 0.05, vaulter: 0 },
+            evo: { start: { rusher: 1, tracker: 0.15, breaker: 0.05, runner: 0 },
                    // 四招對四型：誘餌→盲衝；障礙擋住/放置→拆除；翻越甩掉→跑酷；陷阱/躲廢墟→繞路
                    baitToRusher: 0.1, blockToBreaker: 0.06, placedToBreaker: 0.03,
                    vaultToVaulter: 0.08, trapToPath: 0.05, losToPath: 0.06,
                    decay: 0.65, kiteToPath: 0.35, kiteToVaulter: 0.25,   // 未觸發的類型每次進化衰減 35%；完全沒用招時演化成繞路＋跑酷反制純繞圈拉扯
-                   max: { rusher: 3, pathfinder: 3, breaker: 2.5, vaulter: 3 } } },
+                   max: { rusher: 3, tracker: 3, breaker: 2.5, runner: 3 } } },
 };
 
 export const C = CFG.COLS, R = CFG.ROWS, N = C * R;
@@ -58,7 +58,7 @@ export const DIR4 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 export const DIR8 = Array.from({ length: 8 }, (_, k) => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]);
 export const RADIO = { x: C / 2, y: R / 2 };
 export const HELIPAD = { x: RADIO.x + 2.5, y: RADIO.y };
-export const TYPES = ['rusher', 'pathfinder', 'breaker', 'vaulter'];
+export const TYPES = ['rusher', 'tracker', 'breaker', 'runner'];
 
 /* ============================== 調參數 ==============================
  * 參數面板（遊戲網址加 ?tune，或按 ` 鍵）和模擬（npm run sim -- --cfg 檔案.json）都用這裡的函式。
