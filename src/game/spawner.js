@@ -77,6 +77,26 @@ Object.assign(Game, {
   aliveCap() { const S = CFG.SPAWN; return Math.min(S.maxAlive, Math.floor(S.aliveBase + S.alivePerMin * this.minutes()) + (this.evac === 'active' || this.evac === 'pickup' ? CFG.EVAC.extraCap : 0)); },
   /** 讓殭屍進入遊蕩狀態：在 home 附近慢慢晃，看到你才追 */
   makeWanderer(z) { if (!z) return; z.mode = 'wander'; z.home = cellOf(z.x, z.y); z.roam = -1; z.lastSeen = null; z.lostT = 0; z.farT = 0; z.close = false; z.repath = 0; },
+  /** 進化時把畫面外的遊蕩殭屍換成剛變多（或依新權重）的類型，讓演化立刻有感 */
+  shiftWanderers(grew) {
+    const P = this.player;
+    for (const z of this.zombies) {
+      if (z.mode !== 'wander') continue;
+      if (Math.hypot(z.x - P.x, z.y - P.y) <= 12) continue;
+      const nt = grew && grew.length ? grew[Math.random() * grew.length | 0] : this.rollType(true);
+      if (nt === z.type) continue;
+      z.type = nt; z.def = CFG.ZOMBIE[nt]; z.r = z.def.radius; z.vault = nt === 'runner';
+      z.repath = 0; resolve(z);
+    }
+  },
+  /** 撤離最後 30 秒：場上所有遊蕩殭屍立刻朝玩家衝過來 */
+  wakeAllWanderers() {
+    for (const z of this.zombies) {
+      if (z.mode !== 'wander') continue;
+      z.mode = z.type === 'tracker' ? 'predict' : 'chase';
+      z.alertT = 0.9; z.repath = 0; z.lostT = 0; z.farT = 0;
+    }
+  },
   /** 被看到了：這隻開始追；第一次被發現時，屍群才開始派追兵 */
   spot(z) {
     z.mode = z.type === 'tracker' ? 'predict' : 'chase'; z.alertT = 0.9; z.repath = 0; FX.alert(z);

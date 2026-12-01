@@ -1063,6 +1063,7 @@ export const View = {
     const cullR = Math.max(18, this.camDist * 1.25), cx = this.camLook.x, cz = this.camLook.z;
     for (const z of Game.zombies) {
       let o = this.zMap.get(z.id);
+      if (o && o.type !== z.type) { this.releaseZombie(o); o = null; }
       if (!o) { o = this.acquireZombie(z); this.zMap.set(z.id, o); }
       const [wx, wz] = W2(z.x, z.y), L = o.look, tp = z.type;
       o.wx = wx; o.wz = wz;
