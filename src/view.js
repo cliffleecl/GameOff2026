@@ -559,7 +559,7 @@ export const View = {
     const s = z.def.scale; body.scale.setScalar(s);
     const alert = new THREE.Mesh(G.cone, M.alert); alert.rotation.x = Math.PI; alert.position.y = 1.48 * s; alert.visible = false; g.add(alert);
     this.scene.add(g);
-    return { g, body, torso, l1, l2, a1, a2, alert, look: L, phase: Math.random() * 6, hop: 0 };
+    return { g, body, torso, l1, l2, a1, a2, alert, look: L, phase: Math.random() * 6, hop: 0, quirk: (Math.random() - 0.5) * 0.18, armBias: (Math.random() - 0.5) * 0.24 };
   },
   makePlayer() {
     // 跑酷者：身體一個 mesh，手腳掛在關節上擺動，胸前加柔和漸層的手電筒體積光錐（呼應示意圖）
@@ -830,26 +830,91 @@ export const View = {
     for (const z of Game.zombies) {
       let o = this.zMap.get(z.id);
       if (!o) { o = this.makeZombie(z); this.zMap.set(z.id, o); }
-      const [wx, wz] = W2(z.x, z.y), L = o.look;
-      o.hop += ((z.vaulting ? 0.32 : 0) - o.hop) * Math.min(1, real * 14);   // 跨越時往上跳
-      o.g.position.set(wx, o.hop, wz);
+      const [wx, wz] = W2(z.x, z.y), L = o.look, tp = z.type;
+      o.hop += ((z.vaulting ? 0.36 : 0) - o.hop) * Math.min(1, real * 14);   // 跨越時往上跳
       o.yaw = o.yaw === undefined ? yawOf(z.dir) : lerpAngle(o.yaw, yawOf(z.dir), 1 - Math.exp(-8 * real * UI.speed));
       o.g.rotation.y = o.yaw;
-      o.phase += dt * (z.moving ? z.def.speed * 6 : z.attacking ? 14 : 2);
-      // 走路：腳前後擺、手照各型的姿勢往前伸（盲衝伸最長）；攻擊：上半身往前撲、雙手亂抓
-      const sw = z.moving ? Math.sin(o.phase) * 0.55 : 0;
-      o.l1.rotation.x = sw; o.l2.rotation.x = -sw;
-      const arm = z.moving ? Math.sin(o.phase) * 0.3 : Math.sin(o.phase * 0.5) * 0.08;
-      o.a1.rotation.x = z.attacking ? L.reach - 0.35 + Math.sin(o.phase) * 0.6 : L.reach - arm;
-      o.a2.rotation.x = z.attacking ? L.reach - 0.35 - Math.sin(o.phase) * 0.6 : L.reach + arm * (z.type === 'breaker' ? 0.3 : 1);
-      o.torso.rotation.x = L.lean * (z.moving ? 1 : 0.6) + (z.attacking ? 0.22 + Math.sin(o.phase) * 0.08 : 0);
-      o.torso.rotation.z = z.waiting ? Math.sin(t * 1.5 + o.phase) * 0.06 : 0;
-      o.body.rotation.z = z.moving ? Math.sin(o.phase * 0.5) * 0.08 : 0;
+      const cadence = tp === 'breaker' ? 4.4 : tp === 'vaulter' ? 6.8 : tp === 'pathfinder' ? 5.6 : 6.2;
+      o.phase += dt * (z.moving ? z.def.speed * cadence : z.attacking ? (tp === 'breaker' ? 9.5 : 14) : 2.1);
+      const ph = o.phase, sp = Math.sin(ph), cp = Math.cos(ph);
+      let bob = 0;
+
+      if (tp === 'rusher') {
+        // 盲衝：踉蹌前撲、雙臂不對稱前伸亂抓、身體左右搖晃
+        const sw = z.moving ? sp * 0.62 : 0;
+        o.l1.rotation.x = sw; o.l2.rotation.x = -sw * 0.85;
+        bob = z.moving ? Math.abs(sp) * 0.045 : 0;
+        if (z.attacking) {
+          o.a1.rotation.set(L.reach - 0.35 + sp * 0.72, 0, 0.22);
+          o.a2.rotation.set(L.reach - 0.35 - sp * 0.72, 0, -0.22);
+        } else {
+          o.a1.rotation.set(L.reach + o.armBias - sp * 0.32, 0, 0.14 + cp * 0.08);
+          o.a2.rotation.set(L.reach - o.armBias + cp * 0.38, 0, -0.14 - sp * 0.08);
+        }
+        o.torso.rotation.set(L.lean * (z.moving ? 1.15 : 0.65) + (z.attacking ? 0.25 + sp * 0.1 : 0), z.moving ? sp * 0.16 : 0, o.quirk * 0.8 + (z.moving ? cp * 0.1 : 0));
+        o.body.rotation.z = z.moving ? sp * 0.12 : 0;
+      } else if (tp === 'pathfinder') {
+        // 繞路：冷靜敏捷的追蹤步伐、雙臂自然前後擺動（不僵直平舉）、待機時左右張望
+        const sw = z.moving ? sp * 0.68 : 0;
+        o.l1.rotation.x = sw; o.l2.rotation.x = -sw;
+        bob = z.moving ? Math.abs(sp) * 0.032 : 0;
+        if (z.attacking) {
+          o.a1.rotation.set(-1.35 + sp * 0.65, 0, 0.12);
+          o.a2.rotation.set(-1.1 - sp * 0.55, 0, -0.12);
+        } else {
+          o.a1.rotation.set(z.moving ? -0.32 - sw * 0.85 : -0.18 + sp * 0.06, 0, 0.08);
+          o.a2.rotation.set(z.moving ? -0.32 + sw * 0.85 : -0.18 - sp * 0.06, 0, -0.08);
+        }
+        const scan = !z.moving && !z.attacking ? Math.sin(t * 1.6 + o.phase) * 0.22 : (z.moving ? -sp * 0.14 : 0);
+        o.torso.rotation.set(L.lean * (z.moving ? 1.2 : 0.5) + (z.attacking ? 0.2 : 0), scan, o.quirk * 0.35);
+        o.body.rotation.z = z.moving ? sp * 0.04 : 0;
+      } else if (tp === 'breaker') {
+        // 拆除：沉重踏步＋右手高舉扛大鐵鎚，拆牆／攻擊時大幅高舉往下重砸！
+        const sw = z.moving ? sp * 0.48 : 0;
+        o.l1.rotation.x = sw; o.l2.rotation.x = -sw;
+        bob = z.moving ? Math.abs(sp) * 0.055 : 0;
+        if (z.attacking) {
+          // 蓄力高舉 → 猛力下砸的雙拍重鎚揮擊
+          const smash = Math.sin(ph) > 0 ? -2.45 - Math.sin(ph) * 0.35 : -0.35 + Math.sin(ph) * 0.45;
+          o.a1.rotation.set(smash, 0, 0.12);
+          o.a2.rotation.set(-0.65 - sp * 0.3, 0, -0.24);
+          o.torso.rotation.set(0.18 + (Math.sin(ph) > 0 ? -0.18 : 0.32), sp * 0.14, 0);
+        } else {
+          // 走路時右手將大鐵鎚斜扛在肩側上方（呼應示意圖左側拆除殭屍），左手低垂平衡
+          o.a1.rotation.set(-2.05 + (z.moving ? sp * 0.16 : sp * 0.05), 0, 0.22);
+          o.a2.rotation.set(-0.28 + sw * 0.65, 0, -0.20);
+          o.torso.rotation.set(L.lean * (z.moving ? 1.0 : 0.6), z.moving ? sp * 0.1 : 0, o.quirk * 0.5);
+        }
+        o.body.rotation.z = z.moving ? sp * 0.13 : 0;
+      } else {
+        // 跑酷（vaulter）：壓低身體的高速衝刺擺臂＋翻牆時的騰空收腿張臂跑酷姿勢（呼應示意圖空中青衣殭屍）
+        const sw = z.moving ? sp * 0.88 : 0;
+        if (z.vaulting) {
+          o.l1.rotation.x = -1.18; o.l2.rotation.x = -0.42;
+          o.a1.rotation.set(-1.05, 0, 0.72); o.a2.rotation.set(-0.85, 0, -0.72);
+          o.torso.rotation.set(0.55, 0, 0.08);
+          o.body.rotation.z = 0;
+        } else {
+          o.l1.rotation.x = sw; o.l2.rotation.x = -sw;
+          bob = z.moving ? Math.abs(sp) * 0.06 : 0;
+          if (z.attacking) {
+            o.a1.rotation.set(-1.35 + sp * 0.75, 0, 0.18);
+            o.a2.rotation.set(-1.35 - sp * 0.75, 0, -0.18);
+          } else {
+            // 像短跑選手一樣大幅度前後交替擺臂
+            o.a1.rotation.set(z.moving ? -0.45 - sw * 1.1 : -0.35 + sp * 0.08, 0, 0.12);
+            o.a2.rotation.set(z.moving ? -0.45 + sw * 1.1 : -0.35 - sp * 0.08, 0, -0.12);
+          }
+          o.torso.rotation.set((z.moving ? 0.48 : 0.22) + (z.attacking ? 0.18 : 0), z.moving ? -sp * 0.22 : 0, o.quirk * 0.4);
+          o.body.rotation.z = z.moving ? sp * 0.07 : 0;
+        }
+      }
+      o.g.position.set(wx, o.hop + bob, wz);
       const f = z.flash > 0 ? 1.18 : 1; o.body.scale.set(z.def.scale * f, z.def.scale / f, z.def.scale * f);
       if (nb < MAX_BLOBS) { const s = z.r * 3 * z.def.scale; bm.makeScale(s, 1, s); bm.setPosition(wx, 0.025, wz); this.blobs.setMatrixAt(nb++, bm); }
       // 頭上標記：紅 = 發現你；黃 = 被障礙卡住
       o.alert.visible = z.alertT > 0 || z.stuckMark > 0 || z.trapMark > 0; o.alert.material = z.alertT > 0 ? this.M.alert : this.M.stuck;
-      o.alert.position.y = 1.4 * z.def.scale + Math.sin(t * 12) * 0.05;
+      o.alert.position.y = 1.48 * z.def.scale + Math.sin(t * 12) * 0.05;
       if (z.stuckMark > 0) o.body.position.x = Math.sin(t * 40) * 0.03; else o.body.position.x = 0;
     }
     this.blobs.count = nb; this.blobs.instanceMatrix.needsUpdate = true;
