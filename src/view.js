@@ -7,7 +7,7 @@ import { lerpAngle, hash01 } from './physics.js';
 import { Memory } from './memory.js';
 import { Game } from './game.js';
 import { UI } from './ui.js';
-import { glowMaterial, zombieGeos, ZOMBIE_LOOK, playerGeos, ruinGeos, urbanGeos, skylineGeos, sandbagGeo, barrierGeo, rubbleGeo, obstacleGeo, trapGeo, weedGeo, radioTowerGeo, partGeo, heliGeos } from './models.js';
+import { glowMaterial, zombieGeos, ZOMBIE_LOOK, playerGeos, ruinGeos, urbanGeos, compactCarGeo, skylineGeos, sandbagGeo, barrierGeo, rubbleGeo, obstacleGeo, trapGeo, weedGeo, radioTowerGeo, partGeo, heliGeos } from './models.js';
 import { t as tr } from './i18n.js';
 
 /** 風格化低面數材質：Phong（逐像素打光）讓手電筒光圈清楚；flatShading 呈現俐落切面 */
@@ -167,7 +167,7 @@ export const View = {
     this.envMeshes = [];
     if (!this.envGeo) {
       this.envGeo = {
-        ruins: ruinGeos(), urban: urbanGeos(), sand: sandbagGeo(), barrier: barrierGeo(),
+        ruins: ruinGeos(), urban: urbanGeos(), car: compactCarGeo(), sand: sandbagGeo(), barrier: barrierGeo(),
         rubble: rubbleGeo(), weed: weedGeo(), bush: this.skyline.bush, mat: phong({ vertexColors: true }),
       };
     }
@@ -192,7 +192,7 @@ export const View = {
       this.scene.add(m); this.envMeshes.push(m);
     };
 
-    // 都市建築色盤（冷灰混凝土、暗紅磚、暖灰灰泥、藍灰店面）與廢棄汽車色盤
+    // 都市建築色盤（冷灰混凝土、暗紅磚、暖灰灰泥、藍灰店面）與可翻越廢棄轎車色盤
     const BLDG_COLS = [0x5d6475, 0x6b5c58, 0x56616e, 0x736c62, 0x4e5869, 0x705852];
     const CAR_COLS = [0xb88b2e, 0x8f3834, 0x3a5170, 0x6c7582, 0x455e4c, 0x7c7468];
     const pickCol = (arr, seed, jitter = 0.04) => {
@@ -202,7 +202,7 @@ export const View = {
     };
 
     const used = new Uint8Array(N);
-    const shop2x2 = [], house2x2 = [], shop2x1 = [], house2x1 = [], car2x1 = [], van2x1 = [];
+    const shop2x2 = [], house2x2 = [], shop2x1 = [], house2x1 = [];
     const ruins = [[], [], []];
 
     // 1. 先配對 2×2 區塊 → 街角商店（shop2x2）或住家公寓（house2x2）
@@ -221,7 +221,7 @@ export const View = {
       }
     }
 
-    // 2. 再配對 2×1（橫向或直向）→ 廢棄汽車／廂型車（馬路附近優先）或街邊小店／連棟住家
+    // 2. 再配對 2×1（橫向或直向）→ 全部作為實體街邊小店或連棟住家（確保 Grid.rock 一律不可翻越、視覺明確）
     for (let y = 0; y < R; y++) {
       for (let x = 0; x < C; x++) {
         const i0 = idx(x, y);
@@ -234,21 +234,10 @@ export const View = {
         used[i0] = used[i1] = 1;
         const gx = horiz ? x + 1 : x + 0.5, gy = horiz ? y + 0.5 : y + 1;
         const [wx, wz] = W2(gx, gy);
-        const flip = hash01(i0, 23) < 0.5 ? 0 : Math.PI;
-        const baseRot = (horiz ? 0 : Math.PI / 2) + flip;
-        const onRoad = nearRoad(gx, gy);
-        const v = hash01(i0, 29);
-        if ((onRoad && v < 0.72) || v < 0.34) {
-          // 廢棄汽車／廂型車（稍微歪斜更有末日拋錨感）
-          const jitter = (hash01(i0, 37) - 0.5) * 0.22;
-          const entry = { pos: new THREE.Vector3(wx, 0, wz), rot: baseRot + jitter, scale: new THREE.Vector3(1, 1, 1), col: pickCol(CAR_COLS, i0, 0.08) };
-          if (hash01(i0, 41) < 0.68) car2x1.push(entry); else van2x1.push(entry);
-        } else {
-          // 2×1 街邊商店或連棟住家
-          const sy = 0.86 + hash01(i0, 7) * 0.24;
-          const entry = { pos: new THREE.Vector3(wx, 0, wz), rot: baseRot, scale: new THREE.Vector3(1, sy, 1), col: pickCol(BLDG_COLS, i0, 0.06) };
-          if (hash01(i0, 43) < 0.5) shop2x1.push(entry); else house2x1.push(entry);
-        }
+        const baseRot = horiz ? 0 : (hash01(i0, 23) < 0.5 ? Math.PI / 2 : -Math.PI / 2);
+        const sy = 0.88 + hash01(i0, 7) * 0.24;
+        const entry = { pos: new THREE.Vector3(wx, 0, wz), rot: baseRot, scale: new THREE.Vector3(1, sy, 1), col: pickCol(BLDG_COLS, i0, 0.06) };
+        if (hash01(i0, 43) < 0.5) shop2x1.push(entry); else house2x1.push(entry);
       }
     }
 
@@ -270,14 +259,34 @@ export const View = {
     inst(E.urban.house2x2, house2x2, true);
     inst(E.urban.shop2x1, shop2x1, true);
     inst(E.urban.house2x1, house2x1, true);
-    inst(E.urban.car2x1, car2x1, true);
-    inst(E.urban.van2x1, van2x1, true);
     ruins.forEach((list, k) => inst(E.ruins[k], list, true));
 
-    // 矮牆（可翻越）：混合都市紐澤西水泥護欄與沙包，高度低矮、一眼就知道翻得過去
-    const sand = [], barriers = [];
+    // 矮牆（可翻越 Grid.low）：連續 2×1 格優先做成可翻越的「低矮廢棄小轎車」，其餘做成紐澤西水泥護欄與沙包
+    const lowUsed = new Uint8Array(N);
+    const cars = [], sand = [], barriers = [];
+    for (let y = 0; y < R; y++) {
+      for (let x = 0; x < C; x++) {
+        const i0 = idx(x, y);
+        if (!Grid.low[i0] || lowUsed[i0]) continue;
+        const canH = x + 1 < C && Grid.low[idx(x + 1, y)] && !lowUsed[idx(x + 1, y)];
+        const canV = y + 1 < R && Grid.low[idx(x, y + 1)] && !lowUsed[idx(x, y + 1)];
+        if (!canH && !canV) continue;
+        const horiz = canH && (!canV || hash01(i0, 57) < 0.5);
+        const gx = horiz ? x + 1 : x + 0.5, gy = horiz ? y + 0.5 : y + 1;
+        const onRoad = nearRoad(gx, gy);
+        // 馬路旁與部分空地的 2×1 矮牆變成可翻越廢棄小轎車
+        if (hash01(i0, 59) < (onRoad ? 0.68 : 0.42)) {
+          const i1 = horiz ? idx(x + 1, y) : idx(x, y + 1);
+          lowUsed[i0] = lowUsed[i1] = 1;
+          const [wx, wz] = W2(gx, gy);
+          const flip = hash01(i0, 23) < 0.5 ? 0 : Math.PI;
+          const jitter = (hash01(i0, 37) - 0.5) * 0.14;
+          cars.push({ pos: new THREE.Vector3(wx, 0, wz), rot: (horiz ? 0 : Math.PI / 2) + flip + jitter, scale: new THREE.Vector3(1, 1, 1), col: pickCol(CAR_COLS, i0, 0.08) });
+        }
+      }
+    }
     for (let i = 0; i < N; i++) {
-      if (!Grid.low[i]) continue;
+      if (!Grid.low[i] || lowUsed[i]) continue;
       const [x, z] = W2(ix(i) + 0.5, iy(i) + 0.5), x0 = ix(i), y0 = iy(i);
       const horiz = (inB(x0 - 1, y0) && Grid.low[idx(x0 - 1, y0)]) || (inB(x0 + 1, y0) && Grid.low[idx(x0 + 1, y0)]);
       const rot = (horiz ? 0 : Math.PI / 2) + (hash01(i, 9) - 0.5) * 0.08;
@@ -287,6 +296,7 @@ export const View = {
         sand.push({ pos: new THREE.Vector3(x, 0, z), rot, scale: new THREE.Vector3(1, 0.95 + hash01(i, 4) * 0.14, 1), col: new THREE.Color().setHSL(0.1, 0.28, 0.5 + hash01(i, 9) * 0.08) });
       }
     }
+    inst(E.car, cars, true);
     inst(E.sand, sand, true);
     inst(E.barrier, barriers, true);
 
@@ -556,8 +566,8 @@ export const View = {
     const geo = playerGeos(), g = new THREE.Group();
     const bm = new THREE.Mesh(geo.body, this.zMat); bm.castShadow = true; g.add(bm);
     const limb = (x, y, lg) => { const piv = new THREE.Group(); piv.position.set(x, y, 0); const m = new THREE.Mesh(lg, this.zMat); m.castShadow = true; piv.add(m); g.add(piv); return piv; };
-    const legL = limb(0.085, 0.34, geo.leg), legR = limb(-0.085, 0.34, geo.leg);
-    const armL = limb(0.21, 0.65, geo.arm), armR = limb(-0.21, 0.65, geo.arm);
+    const legL = limb(0.085, 0.35, geo.leg), legR = limb(-0.085, 0.35, geo.leg);
+    const armL = limb(0.205, 0.66, geo.arm), armR = limb(-0.205, 0.66, geo.arm);
     // 胸燈體積光錐：漸層貼圖從胸口亮光平滑淡出到 0，無生硬邊緣
     const bc = document.createElement('canvas'); bc.width = 16; bc.height = 64; const bg = bc.getContext('2d');
     const bgr = bg.createLinearGradient(0, 0, 0, 64);
