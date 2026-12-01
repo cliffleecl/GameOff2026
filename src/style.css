@@ -168,6 +168,9 @@
   .tmenu{display:flex;flex-direction:column;gap:10px;width:min(290px,40vw);margin-top:clamp(6px,1.8vh,16px)}
   .tmenu button{text-align:left;min-height:50px;font-size:17px;background:rgba(12,15,26,.78);border-color:rgba(255,255,255,.22);box-shadow:0 6px 18px rgba(0,0,0,.35)}
   .tmenu button.primary{background:var(--go);border-color:transparent}
+  .tmute{position:absolute;left:calc(env(safe-area-inset-left,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;border-radius:12px;background:rgba(12,15,26,.78);border-color:rgba(255,255,255,.22);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .tmute .ico{width:20px;height:20px;display:block}
+  .tmute.muted{color:var(--dim);opacity:.78}
   .tfoot{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);font-size:11px;color:var(--dim);opacity:.75;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 
   /* ---------- 如何遊玩：全畫面，一頁一個段落（左圖右文） ---------- */
