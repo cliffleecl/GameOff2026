@@ -1044,12 +1044,14 @@ export const View = {
       this.cam.position.set(rx + Math.sin(this.orbit) * d, 7.5, rz + Math.cos(this.orbit) * d);
     } else {
       this.cam.position.copy(this.camDir).multiplyScalar(this.camDist).add(this.camLook);
-      if (this.intro) {   // 開場運鏡：從標題畫面的鏡位，滑到遊玩鏡位
+      if (this.intro) {   // 開場運鏡：從主角後斜上方較遠處 zoom in 到遊玩鏡位
         const I = this.intro; I.t += real;
-        const u = Math.min(1, I.t / I.dur), k = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        const u = Math.min(1, I.t / I.dur), k = 1 - Math.pow(1 - u, 3);
         this.cam.position.lerpVectors(I.pos, this.cam.position.clone(), k);
-        this.cam.position.y += Math.sin(k * Math.PI) * 2.5;   // 中途稍微拉高，像吊臂鏡頭
         look = I.look.clone().lerp(this.camLook, k);
+        const fogMul = 1 + (1 - k) * 1.1;
+        this.scene.fog.near = this.camDist * 0.9 * fogMul;
+        this.scene.fog.far = this.camDist * 1.55 * fogMul;
         if (u >= 1) this.intro = null;
       }
     }
@@ -1072,8 +1074,19 @@ export const View = {
     this.sun.target.position.copy(this.camLook); this.sun.position.set(this.camLook.x - 6, 16, this.camLook.z + 8);
     this.r.render(this.scene, this.cam);
   },
-  /** 開始遊戲：記下標題畫面的鏡位，接下來 dur 秒滑到遊玩鏡位 */
-  startIntro(dur = 1.6) { this.intro = { pos: this.cam.position.clone(), look: this.camLook.clone(), t: 0, dur }; },
+  /** 開始遊戲：從主角後斜上方較遠處，以 zoom in 運鏡平滑帶進遊玩鏡位 */
+  startIntro(dur = 1.35) {
+    const P = Game.player, [px, pz] = W2(P.x, P.y);
+    const ext = this.portrait ? [R / 2 - 5, C / 2 - 6] : [C / 2 - 8.5, R / 2 - 4.5];
+    const tx = this.portrait ? clamp(px, -ext[1], ext[1]) : clamp(px, -ext[0], ext[0]);
+    const tz = this.portrait ? clamp(pz, -ext[0], ext[0]) : clamp(pz, -ext[1], ext[1]);
+    this.camLook.set(tx, 0, tz);
+    const side = new THREE.Vector3(-this.camDir.z, 0, this.camDir.x).normalize();
+    const pos = this.camDir.clone().multiplyScalar(this.camDist * 1.95)
+      .addScaledVector(side, this.camDist * 0.48)
+      .add(new THREE.Vector3(tx, 3.5, tz));
+    this.intro = { pos, look: new THREE.Vector3(tx, 0.5, tz), t: 0, dur };
+  },
   /** 世界座標 → 螢幕座標（給指引箭頭用） */
   toScreen(x, y, h = 0.5) {
     const [wx, wz] = W2(x, y), v = new THREE.Vector3(wx, h, wz).project(this.cam);
