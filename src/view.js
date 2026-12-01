@@ -399,14 +399,8 @@ export const View = {
   paintFloor() {
     const S = 32, g = this.floorCv.getContext('2d'), W = C * S, H = R * S, rnd01 = Math.random;
     const blot = (x, y, r, c, sy = 1) => { g.save(); g.translate(x, y); g.scale(1, sy); const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); };
-    const noise = (cols, rows, alpha, col) => {
-      const c = document.createElement('canvas'); c.width = cols; c.height = rows; const cg = c.getContext('2d');
-      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { cg.fillStyle = `rgba(${col},${(rnd01() * alpha).toFixed(3)})`; cg.fillRect(x, y, 1, 1); }
-      g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, W, H);
-    };
-    // 底色：荒廢都市水泥街區地坪
+    // 底色：荒廢都市水泥街區地坪（不疊低解析度 noise 放大，避免 iOS CoreGraphics 縮放量化在營火強光下出現紅綠藍斑點）
     g.fillStyle = '#2d3242'; g.fillRect(0, 0, W, H);
-    noise(16, 12, 0.42, '14,17,28'); noise(16, 12, 0.16, '110,120,145'); noise(64, 48, 0.2, '10,12,20');
 
     // 人行道水泥方磚格紋（淡淡的都市地磚感）
     g.strokeStyle = 'rgba(12,15,24,.22)'; g.lineWidth = 1.5;
