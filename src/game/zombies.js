@@ -135,6 +135,16 @@ Object.assign(Game, {
     }
 
     if (z.baitT >= 0 && !(Grid.cells[z.baitT] && Grid.cells[z.baitT].type === 'bait')) z.baitT = -1;
+    if (z.baitT >= 0) {
+      const bx = ix(z.baitT) + 0.5, by = iy(z.baitT) + 0.5, db = Math.hypot(bx - z.x, by - z.y);
+      if (db < 1.2) {
+        if (z.baitSeen[z.baitT] !== 2) this.eatBait(z, z.baitT);
+        if (db > 0.2) this.moveZombie(z, bx, by, dt);
+        else { z.moving = false; z.mvx = z.mvy = 0; z.dir = Math.atan2(by - z.y, bx - z.x); }
+        z.attacking = db < 0.85;
+        return;
+      }
+    }
 
     if (z.repath <= 0 || z.pi >= z.path.length) this.planZombie(z);
     let tx, ty;
@@ -147,7 +157,7 @@ Object.assign(Game, {
       if (z.pi < z.path.length && !Grid.blocks(z.path[z.pi], z.vault)) z.pi = lookAhead(z, z.path, z.pi);
       const next = z.path[z.pi];
       if (next === undefined) {
-        if (z.baitT >= 0) { if (z.cell === z.baitT && Grid.cells[z.cell]) { if (z.baitSeen[z.cell] !== 2) this.eatBait(z, z.cell); } else z.baitT = -1; z.repath = 0; z.moving = false; return; }
+        if (z.baitT >= 0) { z.repath = 0; z.moving = false; return; }
         if (z.mode === 'ambush') z.waiting = true;
         else if (P.vaulting && dp < 2.5 && z.mode !== 'wander') { this.moveZombie(z, P.x, P.y, dt); return; }   // 走到牆邊了：貼上去抓站在牆上的你
         z.moving = false; return;
