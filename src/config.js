@@ -32,7 +32,7 @@ export const CFG = {
    * 名稱在 i18n.js（z.rusher…）：盲衝、追蹤、拆除、跑酷 */
   ZOMBIE: {
     rusher:     { speed: 3.3,  radius: 0.3,  dmg: 5,  scale: 1,    sight: 12, turn: 1.8 },            // 比主角快，但轉向慣性大（急轉後會繼續往原方向衝一小段）、無視誘餌
-    tracker: { speed: 2.7,  radius: 0.3,  dmg: 5,  scale: 1,    turn: 10 },                       // 會繞路、反應快、預判包抄（可被假動作騙走）、繞開陷阱、吃誘餌
+    tracker: { speed: 2.7, interceptSpeed: 3.05, radius: 0.3,  dmg: 5,  scale: 1,    turn: 10 },     // 平時較慢，但從遠距切入預判攔截時加速到 3.05；反應快、繞開陷阱、吃誘餌
     breaker:    { speed: 2.2,  radius: 0.4,  dmg: 10, scale: 1.3,  wallDps: 60, wallCost: 2.2 },      // 弱點：全場最慢、吃誘餌；強項：約 1 秒砸爆擋路障礙與矮牆、攻擊最高
     runner:    { speed: 3.6,  radius: 0.26, dmg: 3,  scale: 0.75, vaultSlow: 0.85, vaultCost: 1.2 },  // 弱點：不會預判、攻擊低、會踩陷阱、吃誘餌；強項：最快、會翻障礙
   },

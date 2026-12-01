@@ -31,10 +31,10 @@ Object.assign(Game, {
    *  繞路型天生繞開；盲衝型只學得到一半 */
   knowsTrap(z) { return knowsTrap(z); },   // 實作在 memory.js（physics.js 的路徑拉直也要用）
   predictPos(z) {
-    const P = this.player, sp = Math.hypot(P.mvx, P.mvy), lead = Math.max(Memory.lead, 0.85) * (0.75 + z.sense * 0.4);
+    const P = this.player, sp = Math.hypot(P.mvx, P.mvy), lead = Math.max(Memory.lead, 1.35) * (0.85 + z.sense * 0.3);
     let a = sp > 0.5 ? Math.atan2(P.mvy, P.mvx) : Math.atan2(P.y - z.y, P.x - z.x);
     a += Memory.turnBias() * 0.5;
-    const d = Math.max(sp, 2) * lead;
+    const d = sp > 0.5 ? clamp(sp * lead, 3.8, 5.5) : 2.5;
     return { x: clamp(P.x + Math.cos(a) * d, 0.5, C - 0.5), y: clamp(P.y + Math.sin(a) * d, 0.5, R - 0.5) };
   },
   planZombie(z) {
@@ -66,7 +66,7 @@ Object.assign(Game, {
     if (z.type === 'rusher' && z.lastSeen && z.mode === 'chase') goal = cellOf(z.lastSeen.x, z.lastSeen.y);
     if (z.baitT >= 0) goal = z.baitT;
     else if (z.mode === 'ambush') goal = z.ambush;
-    else if (z.mode === 'predict' && !far) { const p = this.predictPos(z), g = cellOf(p.x, p.y); if (!Grid.blocks(g, z.vault)) goal = g; }
+    else if (z.mode === 'predict' && !far && dP > 1.6) { const p = z.predPos || this.predictPos(z), g = cellOf(p.x, p.y); if (!Grid.blocks(g, z.vault)) goal = g; }
     const cost = this.zCost(z);
     if (cost(goal) === Infinity) goal = this.nearOpen(goal, z, cost);   // 你站在牠過不去的矮牆／障礙上：走到旁邊來抓你
     z.path = Path.find(cellOf(z.x, z.y), goal, cost) || [];
@@ -146,14 +146,16 @@ Object.assign(Game, {
       }
     }
 
+    z.intercepting = false;
     if (z.repath <= 0 || z.pi >= z.path.length) this.planZombie(z);
     let tx, ty;
     if (z.mode === 'chase' && z.type !== 'rusher' && z.baitT < 0 && dp < 5 && clearLine(z.x, z.y, P.x, P.y, z.r * 0.8, z.vault) && !(this.knowsTrap(z) && lineHasTrap(z.x, z.y, P.x, P.y))) { tx = P.x; ty = P.y; }
-    else if (z.mode === 'predict' && z.baitT < 0 && dp < 7) {
+    else if (z.mode === 'predict' && z.baitT < 0 && dp < 12) {
       let p = P;
       if (dp > 1.6) {
         if (!z.predPos || (z.predT = (z.predT || 0) - dt) <= 0) { z.predPos = this.predictPos(z); z.predT = 0.5; }
         p = z.predPos;
+        z.intercepting = Math.hypot(P.mvx, P.mvy) > 0.5;
       }
       if (clearLine(z.x, z.y, p.x, p.y, z.r * 0.8, z.vault) && !(this.knowsTrap(z) && lineHasTrap(z.x, z.y, p.x, p.y))) { tx = p.x; ty = p.y; }
     }
@@ -197,7 +199,8 @@ Object.assign(Game, {
     const onObs = z.vault && Grid.isVaultable(cellOf(z.x, z.y));
     if (onObs && !z.vaulting) FX.vault(z);
     z.vaulting = onObs;
-    const sp = z.def.speed * (z.slow > 0 ? CFG.BUILD.trap.slow : 1) * (onObs ? z.def.vaultSlow : 1) * (z.mode === 'wander' ? CFG.WANDER.speedMul : 1);
+    const baseSp = z.intercepting && z.def.interceptSpeed ? z.def.interceptSpeed : z.def.speed;
+    const sp = baseSp * (z.slow > 0 ? CFG.BUILD.trap.slow : 1) * (onObs ? z.def.vaultSlow : 1) * (z.mode === 'wander' ? CFG.WANDER.speedMul : 1);
     const turn = z.def.turn || (z.type === 'runner' ? 9 : 6);
     steer(z, dx / d, dy / d, sp, turn, dt);
     if (Math.hypot(z.mvx, z.mvy) > 0.1) z.dir = Math.atan2(z.mvy, z.mvx);
