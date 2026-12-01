@@ -13,9 +13,9 @@ Object.assign(Game, {
   costOf() { return CFG.ITEM_COST; },
   throwTarget() {
     const P = this.player, B = CFG.BUILD.bait, cx = Math.cos(P.face), cy = Math.sin(P.face);
-    for (let d = B.throw; d >= 1; d -= 0.5) {
+    for (let d = B.throw; d >= 0; d -= 0.5) {
       const x = P.x + cx * d, y = P.y + cy * d, c = cellOf(x, y);
-      if (!inB(Math.floor(x), Math.floor(y)) || !Grid.free(c) || !clearLine(P.x, P.y, x, y, 0.05, true)) continue;
+      if (!inB(Math.floor(x), Math.floor(y)) || !Grid.free(c) || (d > 0 && !clearLine(P.x, P.y, x, y, 0.05, true))) continue;
       if (this.scraps.some(s => cellOf(s.x, s.y) === c) || (this.part && cellOf(this.part.x, this.part.y) === c)) continue;
       return c;
     }

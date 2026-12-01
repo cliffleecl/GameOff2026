@@ -57,6 +57,7 @@ Object.assign(Game, {
       z.farT = d > S.despawnDist && z.mode !== 'ambush' && z.mode !== 'wander' ? z.farT + dt : 0;
       if (z.farT > 6 || z.lostT > S.loseT) { if (CFG.WANDER.revert) this.makeWanderer(z); else this.despawn(z); }
     }
+    const PUSH_PRIO = { breaker: 4, runner: 3, tracker: 2, rusher: 1 };
     for (let a = 0; a < Z.length; a++) {
       const za = Z[a];
       for (let b = a + 1; b < Z.length; b++) {
@@ -64,9 +65,9 @@ Object.assign(Game, {
         if (Math.abs(dx) > 1 || Math.abs(dy) > 1) continue;
         const d = Math.hypot(dx, dy), m = za.r + zb.r;
         if (d < m && d > 1e-4) {
-          const ov = (m - d) / d, ba = za.type === 'breaker', bb = zb.type === 'breaker';
-          if (ba !== bb) {
-            const other = ba ? zb : za, sgn = ba ? 1 : -1;
+          const ov = (m - d) / d, pa = PUSH_PRIO[za.type] || 0, pb = PUSH_PRIO[zb.type] || 0;
+          if (pa !== pb) {
+            const other = pa > pb ? zb : za, sgn = pa > pb ? 1 : -1;
             other.x += dx * ov * sgn * 1.1; other.y += dy * ov * sgn * 1.1;
             other.kx = (dx / d) * sgn * 2.2; other.ky = (dy / d) * sgn * 2.2;
           } else {

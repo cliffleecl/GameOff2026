@@ -821,14 +821,19 @@ export const View = {
       const k = Math.min(1, this.heliLeaveT / 3);
       pos = H.pad.clone().add(new THREE.Vector3(18 * k * k, 1.2 + 9 * k, -22 * k * k));
       H.g.rotation.x = -0.25 * Math.min(1, k * 3);
-    } else if (ev === 'pickup') {                         // 降落在停機坪等你
-      H.landT = Math.min(1, (H.landT || 0) + real / 2);
-      pos = H.pad.clone(); pos.y = 4.5 * (1 - ease(H.landT)) + Math.sin(t * 3) * 0.04;
+    } else if (ev === 'pickup') {                         // 已降落在停機坪地面等你
+      pos = H.pad.clone(); pos.y = Math.sin(t * 3) * 0.03;
       H.g.rotation.x = 0;
-    } else if (ev === 'active' && Game.evacT < 10) {      // 從遠處飛進來
-      const k = ease(1 - Game.evacT / 10); H.landT = 0;
-      pos = H.from.clone().lerp(new THREE.Vector3(H.pad.x, 4.5, H.pad.z), k);
-      H.g.rotation.x = 0.18 * (1 - k);
+    } else if (ev === 'active' && Game.evacT < 10) {      // 最後 10 秒飛進來，最後 2.5 秒剛好降落到地面
+      if (Game.evacT > 2.5) {
+        const k = ease(1 - (Game.evacT - 2.5) / 7.5);
+        pos = H.from.clone().lerp(new THREE.Vector3(H.pad.x, 4.5, H.pad.z), k);
+        H.g.rotation.x = 0.18 * (1 - k);
+      } else {
+        const k = ease(1 - Game.evacT / 2.5);
+        pos = H.pad.clone(); pos.y = 4.5 * (1 - k);
+        H.g.rotation.x = 0;
+      }
     } else show = false;
     H.g.visible = show;
     H.beam.visible = H.spot.visible = show;
