@@ -25,8 +25,8 @@ export const CFG = {
   MAP: { blobs: 28, blobLen: [6, 16], segments: 16, segLen: [3, 7], lowShare: 0.5, clearRadius: 5 },
   BUILD: {
     obstacle: { hp: 60, blocks: true, bumpStun: 1.0, bumpKnock: 4 },   // 一次放 3 格寬；你跨得過、多數殭屍跨不過；放下時會撞暈重疊的殭屍
-    trap:     { stun: 1.2, slow: 0.45, slowTime: 2, uses: 3 },   // 定身＋減速，觸發 3 次損毀
-    bait:     { stall: 2, lure: 9, chance: 1, life: 8, throw: 5 },       // 一塊肉：往前丟 5 格，8 秒內把 9 格內非盲衝殭屍引過去繞著肉轉（盲衝型無視誘餌）
+    trap:     { stun: 1.2, slow: 0.45, slowTime: 2, uses: 4 },   // 定身＋減速，觸發 4 次損毀
+    bait:     { stall: 2, lure: 9, chance: 1, life: 8, throw: 5 },       // 一塊肉：往前丟 5 格，8 秒內把 9 格內非盲衝殭屍引過去（盲衝型無視誘餌）
   },
   /* 四種殭屍＝四種「破解障礙」的方式；sight 只對盲衝型有意義；scale 只影響外觀大小（碰撞看 radius）
    * 名稱在 i18n.js（z.rusher…）：盲衝、繞路、拆除、跑酷 */

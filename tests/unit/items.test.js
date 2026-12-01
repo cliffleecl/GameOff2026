@@ -151,7 +151,7 @@ describe('道具壽命與進化前盲衝限定', () => {
     expect(z.baitT).toBe(-1);
   });
 
-  it('陷阱觸發 uses 次（3 次）後會損毀消失', () => {
+  it('陷阱觸發 uses 次（4 次）後會損毀消失', () => {
     Game.drop('trap');
     const [tCell] = cellsOf('trap');
     const z = Game.spawnZombie('vaulter', undefined, idx(11, 10));
