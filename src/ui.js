@@ -164,6 +164,7 @@ export const UI = {
 
   /* ---------- 結算 ---------- */
   over(win) {
+    Sound.over(win);
     this.lastWin = win;
     const e = this.el;
     e.result.className = 'screen ' + (win ? 'win' : 'lose');

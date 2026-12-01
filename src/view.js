@@ -960,7 +960,6 @@ export const View = {
     FX.msg = (m, dur) => UI.msg(m, dur);
     // 結束：贏了先看直升機把你載走，輸了停一下再出結算
     FX.over = win => {
-      Sound.over(win);
       if (win) { this.boarded = true; this.heliLeaveT = 0; }
       clearTimeout(this.overTimer); this.overTimer = setTimeout(() => UI.over(win), win ? 2800 : 900);
     };
