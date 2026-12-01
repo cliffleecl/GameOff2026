@@ -7,11 +7,11 @@ import { lerpAngle, hash01 } from './physics.js';
 import { Memory } from './memory.js';
 import { Game } from './game.js';
 import { UI } from './ui.js';
-import { glowMaterial, zombieGeos, ZOMBIE_LOOK, playerGeos, ruinGeos, sandbagGeo, rubbleGeo, obstacleGeo, trapGeo, weedGeo, partGeo, heliGeos } from './models.js';
+import { glowMaterial, zombieGeos, ZOMBIE_LOOK, playerGeos, ruinGeos, urbanGeos, compactCarGeo, skylineGeos, sandbagGeo, barrierGeo, rubbleGeo, scrapGeo, obstacleGeo, trapGeo, weedGeo, radioTowerGeo, partGeo, heliGeos } from './models.js';
 import { t as tr } from './i18n.js';
 
-/** 霧面材質：Phong（逐像素打光）讓手電筒光圈清楚；shininess 0 ＝ 不反光 */
-const phong = o => new THREE.MeshPhongMaterial(Object.assign({ shininess: 0, specular: 0x000000 }, o));
+/** 風格化低面數材質：Phong（逐像素打光）讓手電筒光圈清楚；flatShading 呈現俐落切面 */
+const phong = o => new THREE.MeshPhongMaterial(Object.assign({ shininess: 4, specular: 0x101420, flatShading: true }, o));
 
 const MAX_BLOBS = 80;   // 腳下圓形陰影（殭屍用，一次畫完）的上限
 
@@ -32,40 +32,40 @@ export const View = {
     this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
     this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.mobile ? 1.25 : 2));
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x07080e);
-    this.scene.fog = new THREE.Fog(0x07080e, 18, 36);   // 依鏡頭距離在 resize 裡調整
+    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x0b1222);
+    this.scene.fog = new THREE.Fog(0x0b1222, 18, 36);   // 依鏡頭距離在 resize 裡調整（冷藍夜霧，呼應示意圖）
     this.cam = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
     this.camDir = new THREE.Vector3(0, 0.82, 0.57).normalize();
     this.camLook = new THREE.Vector3();
-    // 夜晚：環境光和月光都壓得很暗，主要靠手電筒看路（殭屍的發光眼睛在黑暗裡最先被看到）
-    this.scene.add(new THREE.HemisphereLight(0x7f8fcf, 0x1a1626, 0.34));
-    const sun = new THREE.DirectionalLight(0xbfcaff, 0.2);
+    // 夜晚：深藍冷色月光＋環境光，主要靠手電筒照路，殭屍發光眼睛在暗霧中特別醒目
+    this.scene.add(new THREE.HemisphereLight(0x7c9fe0, 0x1a2030, 0.42));
+    const sun = new THREE.DirectionalLight(0xaec6ff, 0.28);
     sun.castShadow = !this.mobile; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0015;
     Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 50 });
     this.scene.add(sun, sun.target); this.sun = sun;
-    // 手電筒：從角色胸口往面向的方向照，廢墟會擋住光（有陰影）。角度放寬、瞄準點拉近，光圈從腳前就開始亮
-    this.flash = new THREE.SpotLight(0xfff0d0, 3.2, 12, 0.72, 0.55, 1.1);
+    // 手電筒：從角色胸口往面向的方向照，建築與車輛會擋住光（有陰影）。角度放寬、瞄準點拉近，光圈從腳前就開始亮
+    this.flash = new THREE.SpotLight(0xf6f9ff, 3.4, 12.5, 0.72, 0.55, 1.1);
     this.flash.castShadow = true; this.flash.shadow.mapSize.set(512, 512); this.flash.shadow.bias = -0.002;
-    Object.assign(this.flash.shadow.camera, { near: 0.3, far: 13 });
+    Object.assign(this.flash.shadow.camera, { near: 0.3, far: 13.5 });
     this.scene.add(this.flash, this.flash.target);
     // 角色身上的暖光：看得清自己，背後貼身的殭屍也看得到
-    this.pLight = new THREE.PointLight(0xffb070, 1.5, 5.5, 1.3); this.scene.add(this.pLight);
+    this.pLight = new THREE.PointLight(0xffb478, 1.55, 5.5, 1.3); this.scene.add(this.pLight);
     // 營火：無線電據點的照明，標題畫面和遊戲中一眼就找得到據點（固定位置、會閃爍）
-    this.fireLight = new THREE.PointLight(0xff8a3a, 2.2, 8, 1.4); this.scene.add(this.fireLight);
+    this.fireLight = new THREE.PointLight(0xff8a3a, 2.3, 8.5, 1.4); this.scene.add(this.fireLight);
     // 即時光源只留這 5 個（環境、月光、手電筒、身邊暖光、營火）：每多一個光源，每個像素都要多算一次，手機最吃這個。
     // 無線電燈光、直升機探照燈改用「地面發光貼圖」假裝，看起來差不多、幾乎不花效能。
     const gc = document.createElement('canvas'); gc.width = gc.height = 64; const gg = gc.getContext('2d');
     const grd = gg.createRadialGradient(32, 32, 0, 32, 32, 32); grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.4, 'rgba(255,255,255,.35)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
     gg.fillStyle = grd; gg.fillRect(0, 0, 64, 64);
     this.glowTex = new THREE.CanvasTexture(gc);
-    this.makeArena(); this.makeShared(); this.makePlayer(); this.makePools(); this.makeSpeedLines(); this.makeOverlay(); this.makeRadio(); this.makeHeli();
+    this.makeShared(); this.makeArena(); this.makePlayer(); this.makePools(); this.makeSpeedLines(); this.makeOverlay(); this.makeRadio(); this.makeHeli();
     // 霧團貼圖：柔邊圓形
     const fc = document.createElement('canvas'); fc.width = fc.height = 64; const fg = fc.getContext('2d');
-    const gr = fg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(190,200,230,0.9)'); gr.addColorStop(1, 'rgba(190,200,230,0)');
+    const gr = fg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(175,198,235,0.9)'); gr.addColorStop(1, 'rgba(175,198,235,0)');
     fg.fillStyle = gr; fg.fillRect(0, 0, 64, 64);
     const ft = new THREE.CanvasTexture(fc); this.mist = [];
     for (let k = 0; k < 34; k++) {
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft, transparent: true, opacity: 0.1 + Math.random() * 0.08, depthWrite: false, fog: false }));
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft, transparent: true, opacity: 0.09 + Math.random() * 0.08, depthWrite: false, fog: false }));
       const a = Math.random() * 6.283, r = 6 + Math.random() * 10, s = 4 + Math.random() * 4;
       sp.position.set(Math.cos(a) * r, 0.5 + Math.random() * 0.8, Math.sin(a) * r); sp.scale.set(s, s * 0.55, 1);
       sp.userData = { vx: (Math.random() - 0.5) * 0.4, vz: (Math.random() - 0.5) * 0.4 };
@@ -91,133 +91,331 @@ export const View = {
     // 地板：整張地圖一張貼圖（每局重畫，見 paintFloor），不會有重複貼圖的感覺
     this.floorCv = document.createElement('canvas'); this.floorCv.width = C * 32; this.floorCv.height = R * 32;
     this.floorTex = new THREE.CanvasTexture(this.floorCv); this.floorTex.anisotropy = 4;
-    // 地板切成每格一塊：Lambert 是逐頂點打光，切細了玩家身邊的暖光才照得到地板
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(C, R, C, R), phong({ map: this.floorTex }));
+    // 地板切細讓點光源照明平滑，地面本身不需 flatShading
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(C, R, C, R), new THREE.MeshPhongMaterial({ map: this.floorTex, shininess: 0, specular: 0x000000 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; this.scene.add(floor);
-    const out = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), phong({ color: 0x14161f }));
+    const out = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshPhongMaterial({ color: 0x101624, shininess: 0, specular: 0x000000 }));
     out.rotation.x = -Math.PI / 2; out.position.y = -0.02; this.scene.add(out);
-    // 外牆：磚牆＋上緣鐵絲網的柱子，壓暗配合霧氣
-    const wm = phong({ color: 0x4a3c3e }), wt = phong({ color: 0x5c4c4e }), pm = phong({ color: 0x3a3d48 });
+    // 外牆：都市水泥圍牆＋鐵欄柱
+    const wm = phong({ color: 0x3b4152 }), wt = phong({ color: 0x525a6e }), pm = phong({ color: 0x333a4a });
     const mk = (w, d, x, z) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, d), wm); m.position.set(x, 0.55, z); m.castShadow = m.receiveShadow = true; this.scene.add(m);
-      const t = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.08, d + 0.1), wt); t.position.set(x, 1.12, z); this.scene.add(t);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.05, d), wm); m.position.set(x, 0.525, z); m.castShadow = m.receiveShadow = true; this.scene.add(m);
+      const t = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 0.08, d + 0.12), wt); t.position.set(x, 1.09, z); this.scene.add(t);
     };
     mk(C + 2, 1, 0, -R / 2 - 0.5); mk(C + 2, 1, 0, R / 2 + 0.5); mk(1, R, -C / 2 - 0.5, 0); mk(1, R, C / 2 + 0.5, 0);
     const posts = [];
     for (let x = -C / 2 - 0.5; x <= C / 2 + 0.5; x += 4) posts.push([x, -R / 2 - 0.5], [x, R / 2 + 0.5]);
     for (let z = -R / 2 + 3.5; z < R / 2; z += 4) posts.push([-C / 2 - 0.5, z], [C / 2 + 0.5, z]);
-    const pi = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 5), pm, posts.length), mt = new THREE.Matrix4();
-    posts.forEach(([x, z], k) => { mt.makeTranslation(x, 1.6, z); pi.setMatrixAt(k, mt); });
+    const pi = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.85, 5), pm, posts.length), mt = new THREE.Matrix4();
+    posts.forEach(([x, z], k) => { mt.makeTranslation(x, 1.52, z); pi.setMatrixAt(k, mt); });
     this.scene.add(pi);
+
+    // 場外荒涼都市天際線：圍牆外圍一圈高大廢棄公寓、雙層商店、歪斜路燈與荒野灌木叢
+    const sky = skylineGeos();
+    this.skyline = sky;
+    const skyMat = phong({ vertexColors: true });
+    const apts = [], stores = [], lamps = [], bushes = [];
+    const pushBldg = (x, z, rot, k) => {
+      const isStore = (k % 3 === 1);
+      const sy = 0.85 + hash01(k, 71) * 0.55;
+      const col = new THREE.Color().setHSL(0.58 + (hash01(k, 73) - 0.5) * 0.14, 0.12 + hash01(k, 74) * 0.08, 0.24 + hash01(k, 75) * 0.1);
+      (isStore ? stores : apts).push({ pos: new THREE.Vector3(x, 0, z), rot, scale: new THREE.Vector3(1.0 + hash01(k, 72) * 0.25, sy, 1.0), col });
+    };
+    let bk = 1;
+    // 上下兩排城市街屋天際線
+    for (let x = -C / 2 - 3; x <= C / 2 + 3; x += 4.2) {
+      pushBldg(x + (hash01(bk, 1) - 0.5) * 0.7, -R / 2 - 3.2 - hash01(bk, 2) * 1.4, 0, bk++);
+      pushBldg(x + (hash01(bk, 3) - 0.5) * 0.7, R / 2 + 3.2 + hash01(bk, 4) * 1.4, Math.PI, bk++);
+      if (bk % 2 === 0) {
+        lamps.push({ pos: new THREE.Vector3(x, 0, -R / 2 - 1.35), rot: Math.PI / 2, scale: new THREE.Vector3(1, 1, 1), col: new THREE.Color(0xffffff) });
+        lamps.push({ pos: new THREE.Vector3(x + 1.5, 0, R / 2 + 1.35), rot: -Math.PI / 2, scale: new THREE.Vector3(1, 1, 1), col: new THREE.Color(0xffffff) });
+      }
+      bushes.push({ pos: new THREE.Vector3(x + 1.2, 0, -R / 2 - 1.25), rot: hash01(bk, 9) * 6.28, scale: new THREE.Vector3(1.1, 1.0, 1.1), col: new THREE.Color(0xffffff) });
+      bushes.push({ pos: new THREE.Vector3(x - 1.0, 0, R / 2 + 1.25), rot: hash01(bk, 10) * 6.28, scale: new THREE.Vector3(1.1, 1.0, 1.1), col: new THREE.Color(0xffffff) });
+    }
+    // 左右兩排城市街屋天際線
+    for (let z = -R / 2; z <= R / 2; z += 4.2) {
+      pushBldg(-C / 2 - 3.2 - hash01(bk, 5) * 1.4, z + (hash01(bk, 6) - 0.5) * 0.7, Math.PI / 2, bk++);
+      pushBldg(C / 2 + 3.2 + hash01(bk, 7) * 1.4, z + (hash01(bk, 8) - 0.5) * 0.7, -Math.PI / 2, bk++);
+      if (bk % 2 === 0) {
+        lamps.push({ pos: new THREE.Vector3(-C / 2 - 1.35, 0, z), rot: 0, scale: new THREE.Vector3(1, 1, 1), col: new THREE.Color(0xffffff) });
+        lamps.push({ pos: new THREE.Vector3(C / 2 + 1.35, 0, z), rot: Math.PI, scale: new THREE.Vector3(1, 1, 1), col: new THREE.Color(0xffffff) });
+      }
+      bushes.push({ pos: new THREE.Vector3(-C / 2 - 1.25, 0, z + 1.1), rot: hash01(bk, 11) * 6.28, scale: new THREE.Vector3(1.1, 1.0, 1.1), col: new THREE.Color(0xffffff) });
+      bushes.push({ pos: new THREE.Vector3(C / 2 + 1.25, 0, z - 1.1), rot: hash01(bk, 12) * 6.28, scale: new THREE.Vector3(1.1, 1.0, 1.1), col: new THREE.Color(0xffffff) });
+    }
+    const mkSkyInst = (geo, list, matUse) => {
+      if (!list.length) return;
+      const m = new THREE.InstancedMesh(geo, matUse, list.length), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), mx = new THREE.Matrix4();
+      list.forEach((o, k) => { q.setFromAxisAngle(up, o.rot); mx.compose(o.pos, q, o.scale); m.setMatrixAt(k, mx); m.setColorAt(k, o.col); });
+      m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      this.scene.add(m);
+    };
+    mkSkyInst(sky.apt, apts, skyMat);
+    mkSkyInst(sky.store, stores, skyMat);
+    mkSkyInst(sky.lamp, lamps, this.zMat);
+    mkSkyInst(sky.bush, bushes, skyMat);
+
     this.marker = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.32, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false }));
     this.marker.rotation.x = -Math.PI / 2; this.marker.position.y = 0.03; this.scene.add(this.marker);
   },
-  /** 廢墟：用 InstancedMesh 一次畫完，高低、顏色各不同 */
-  /** 每局重建：廢墟（三種造型）、沙包矮牆、地上碎石、地板貼圖。全部用 InstancedMesh，一種造型一次畫完 */
+
+  /** 每局重建：把 Grid.rock 群組為商店、住家、廢棄汽車、街頭小亭與雜物堆；Grid.low 畫成水泥護欄與沙包；
+   *  全部用 InstancedMesh 批次繪製（維持低 draw call），且嚴格貼齊原本格子碰撞範圍。 */
   buildRocks() {
     for (const m of this.envMeshes || []) { this.scene.remove(m); m.dispose && m.dispose(); }
     this.envMeshes = [];
-    if (!this.envGeo) this.envGeo = { ruins: ruinGeos(), sand: sandbagGeo(), rubble: rubbleGeo(), weed: weedGeo(), mat: phong({ vertexColors: true }) };
-    const E = this.envGeo, mat = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
+    if (!this.envGeo) {
+      this.envGeo = {
+        ruins: ruinGeos(), urban: urbanGeos(), car: compactCarGeo(), sand: sandbagGeo(), barrier: barrierGeo(),
+        rubble: rubbleGeo(), weed: weedGeo(), bush: this.skyline.bush, mat: phong({ vertexColors: true }),
+      };
+    }
+    // 都市道路位置（先決定，好讓汽車優先出現在馬路附近，建築物出現在街區內）
+    this.roads = {
+      h1: Math.round(R * (0.24 + Math.random() * 0.06)),
+      h2: Math.round(R * (0.70 + Math.random() * 0.06)),
+      v1: Math.round(C * (0.24 + Math.random() * 0.06)),
+      v2: Math.round(C * (0.70 + Math.random() * 0.06)),
+    };
+    const nearRoad = (gx, gy) =>
+      Math.abs(gy - this.roads.h1) <= 2.3 || Math.abs(gy - this.roads.h2) <= 2.3 ||
+      Math.abs(gx - this.roads.v1) <= 2.3 || Math.abs(gx - this.roads.v2) <= 2.3;
+
+    const E = this.envGeo, mat = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     const inst = (geo, list, shadow) => {
-      const m = new THREE.InstancedMesh(geo, E.mat, Math.max(1, list.length));
+      if (!list.length) return;
+      const m = new THREE.InstancedMesh(geo, E.mat, list.length);
       list.forEach((o, k) => { q.setFromAxisAngle(up, o.rot); mat.compose(o.pos, q, o.scale); m.setMatrixAt(k, mat); m.setColorAt(k, o.col); });
       m.count = list.length; m.castShadow = shadow; m.receiveShadow = true;
       m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
       this.scene.add(m); this.envMeshes.push(m);
     };
-    // 廢墟：高度不要太高（0.5–1.2），免得擋住角色；顏色在冷灰之間變化
+
+    // 都市建築色盤（冷灰混凝土、暗紅磚、暖灰灰泥、藍灰店面）與可翻越廢棄轎車色盤
+    const BLDG_COLS = [0x5d6475, 0x6b5c58, 0x56616e, 0x736c62, 0x4e5869, 0x705852];
+    const CAR_COLS = [0xb88b2e, 0x8f3834, 0x3a5170, 0x6c7582, 0x455e4c, 0x7c7468];
+    const pickCol = (arr, seed, jitter = 0.04) => {
+      const c = new THREE.Color(arr[(hash01(seed, 31) * arr.length) | 0]);
+      c.offsetHSL(0, 0, (hash01(seed, 33) - 0.5) * jitter);
+      return c;
+    };
+
+    const used = new Uint8Array(N);
+    const shop2x2 = [], house2x2 = [], shop2x1 = [], house2x1 = [];
     const ruins = [[], [], []];
-    for (let i = 0; i < N; i++) {
-      if (!Grid.rock[i]) continue;
-      const h = 0.5 + hash01(i, 7) * 0.7, [x, z] = W2(ix(i) + 0.5, iy(i) + 0.5), v = hash01(i, 11);
-      ruins[v < 0.55 ? 0 : v < 0.85 ? 1 : 2].push({ pos: new THREE.Vector3(x, 0, z), rot: (hash01(i, 13) * 4 | 0) * Math.PI / 2,
-        scale: new THREE.Vector3(0.98, h, 0.98), col: new THREE.Color().setHSL(0.6 + hash01(i, 3) * 0.08, 0.1, 0.24 + hash01(i, 5) * 0.08) });
+
+    // 1. 先配對 2×2 區塊 → 街角商店（shop2x2）或住家公寓（house2x2）
+    for (let y = 0; y < R - 1; y++) {
+      for (let x = 0; x < C - 1; x++) {
+        const i0 = idx(x, y), i1 = idx(x + 1, y), i2 = idx(x, y + 1), i3 = idx(x + 1, y + 1);
+        if (!Grid.rock[i0] || !Grid.rock[i1] || !Grid.rock[i2] || !Grid.rock[i3]) continue;
+        if (used[i0] || used[i1] || used[i2] || used[i3]) continue;
+        used[i0] = used[i1] = used[i2] = used[i3] = 1;
+        const [wx, wz] = W2(x + 1, y + 1);
+        const rots = [0, 0, Math.PI / 2, -Math.PI / 2];
+        const rot = rots[(hash01(i0, 13) * rots.length) | 0];
+        const sy = 0.88 + hash01(i0, 7) * 0.22;
+        const entry = { pos: new THREE.Vector3(wx, 0, wz), rot, scale: new THREE.Vector3(1, sy, 1), col: pickCol(BLDG_COLS, i0, 0.06) };
+        if (hash01(i0, 17) < 0.52) shop2x2.push(entry); else house2x2.push(entry);
+      }
     }
-    ruins.forEach((list, k) => inst(E.ruins[k], list, true));
-    // 矮牆：沙包，比廢墟矮很多，一看就知道翻得過去；沿著牆的方向轉
-    const sand = [];
+
+    // 2. 再配對 2×1（橫向或直向）→ 全部作為實體街邊小店或連棟住家（確保 Grid.rock 一律不可翻越、視覺明確）
+    for (let y = 0; y < R; y++) {
+      for (let x = 0; x < C; x++) {
+        const i0 = idx(x, y);
+        if (!Grid.rock[i0] || used[i0]) continue;
+        const canH = x + 1 < C && Grid.rock[idx(x + 1, y)] && !used[idx(x + 1, y)];
+        const canV = y + 1 < R && Grid.rock[idx(x, y + 1)] && !used[idx(x, y + 1)];
+        if (!canH && !canV) continue;
+        const horiz = canH && (!canV || hash01(i0, 19) < 0.5);
+        const i1 = horiz ? idx(x + 1, y) : idx(x, y + 1);
+        used[i0] = used[i1] = 1;
+        const gx = horiz ? x + 1 : x + 0.5, gy = horiz ? y + 0.5 : y + 1;
+        const [wx, wz] = W2(gx, gy);
+        const baseRot = horiz ? 0 : (hash01(i0, 23) < 0.5 ? Math.PI / 2 : -Math.PI / 2);
+        const sy = 0.88 + hash01(i0, 7) * 0.24;
+        const entry = { pos: new THREE.Vector3(wx, 0, wz), rot: baseRot, scale: new THREE.Vector3(1, sy, 1), col: pickCol(BLDG_COLS, i0, 0.06) };
+        if (hash01(i0, 43) < 0.5) shop2x1.push(entry); else house2x1.push(entry);
+      }
+    }
+
+    // 3. 剩餘 1×1 障礙 → 街頭小亭／崩塌建築殘角／垃圾箱與生鏽油桶
     for (let i = 0; i < N; i++) {
-      if (!Grid.low[i]) continue;
+      if (!Grid.rock[i] || used[i]) continue;
+      const [wx, wz] = W2(ix(i) + 0.5, iy(i) + 0.5), v = hash01(i, 11);
+      const kind = v < 0.34 ? 0 : v < 0.70 ? 1 : 2;
+      const h = kind === 2 ? 0.95 + hash01(i, 7) * 0.2 : 0.8 + hash01(i, 7) * 0.45;
+      ruins[kind].push({
+        pos: new THREE.Vector3(wx, 0, wz),
+        rot: ((hash01(i, 13) * 4) | 0) * Math.PI / 2,
+        scale: new THREE.Vector3(0.98, h, 0.98),
+        col: kind === 2 ? new THREE.Color(0xffffff) : pickCol(BLDG_COLS, i, 0.08),
+      });
+    }
+
+    inst(E.urban.shop2x2, shop2x2, true);
+    inst(E.urban.house2x2, house2x2, true);
+    inst(E.urban.shop2x1, shop2x1, true);
+    inst(E.urban.house2x1, house2x1, true);
+    ruins.forEach((list, k) => inst(E.ruins[k], list, true));
+
+    // 矮牆（可翻越 Grid.low）：連續 2×1 格優先做成可翻越的「低矮廢棄小轎車」，其餘做成紐澤西水泥護欄與沙包
+    const lowUsed = new Uint8Array(N);
+    const cars = [], sand = [], barriers = [];
+    for (let y = 0; y < R; y++) {
+      for (let x = 0; x < C; x++) {
+        const i0 = idx(x, y);
+        if (!Grid.low[i0] || lowUsed[i0]) continue;
+        const canH = x + 1 < C && Grid.low[idx(x + 1, y)] && !lowUsed[idx(x + 1, y)];
+        const canV = y + 1 < R && Grid.low[idx(x, y + 1)] && !lowUsed[idx(x, y + 1)];
+        if (!canH && !canV) continue;
+        const horiz = canH && (!canV || hash01(i0, 57) < 0.5);
+        const gx = horiz ? x + 1 : x + 0.5, gy = horiz ? y + 0.5 : y + 1;
+        const onRoad = nearRoad(gx, gy);
+        // 馬路旁與部分空地的 2×1 矮牆變成可翻越廢棄小轎車
+        if (hash01(i0, 59) < (onRoad ? 0.68 : 0.42)) {
+          const i1 = horiz ? idx(x + 1, y) : idx(x, y + 1);
+          lowUsed[i0] = lowUsed[i1] = 1;
+          const [wx, wz] = W2(gx, gy);
+          const flip = hash01(i0, 23) < 0.5 ? 0 : Math.PI;
+          const jitter = (hash01(i0, 37) - 0.5) * 0.14;
+          cars.push({ pos: new THREE.Vector3(wx, 0, wz), rot: (horiz ? 0 : Math.PI / 2) + flip + jitter, scale: new THREE.Vector3(1, 1, 1), col: pickCol(CAR_COLS, i0, 0.08) });
+        }
+      }
+    }
+    for (let i = 0; i < N; i++) {
+      if (!Grid.low[i] || lowUsed[i]) continue;
       const [x, z] = W2(ix(i) + 0.5, iy(i) + 0.5), x0 = ix(i), y0 = iy(i);
       const horiz = (inB(x0 - 1, y0) && Grid.low[idx(x0 - 1, y0)]) || (inB(x0 + 1, y0) && Grid.low[idx(x0 + 1, y0)]);
-      sand.push({ pos: new THREE.Vector3(x, 0, z), rot: (horiz ? 0 : Math.PI / 2) + (hash01(i, 9) - 0.5) * 0.12,
-        scale: new THREE.Vector3(1, 0.95 + hash01(i, 4) * 0.15, 1), col: new THREE.Color().setHSL(0.1, 0.28, 0.5 + hash01(i, 9) * 0.08) });
+      const rot = (horiz ? 0 : Math.PI / 2) + (hash01(i, 9) - 0.5) * 0.08;
+      if (nearRoad(x0, y0) || hash01(i, 53) < 0.55) {
+        barriers.push({ pos: new THREE.Vector3(x, 0, z), rot, scale: new THREE.Vector3(1, 0.96 + hash01(i, 4) * 0.1, 1), col: new THREE.Color().setHSL(0.6, 0.08, 0.52 + hash01(i, 9) * 0.08) });
+      } else {
+        sand.push({ pos: new THREE.Vector3(x, 0, z), rot, scale: new THREE.Vector3(1, 0.95 + hash01(i, 4) * 0.14, 1), col: new THREE.Color().setHSL(0.1, 0.28, 0.5 + hash01(i, 9) * 0.08) });
+      }
     }
+    inst(E.car, cars, true);
     inst(E.sand, sand, true);
-    // 碎石：撒在廢墟旁邊的空地上（純裝飾，不擋路）
-    const rub = [];
+    inst(E.barrier, barriers, true);
+
+    // 碎石：撒在建築與廢墟旁的空地上（純裝飾，不擋路）
+    const rub = [], bushes = [];
     for (let i = 0; i < N; i++) {
-      if (Grid.rock[i] || Grid.low[i] || hash01(i, 21) > 0.5) continue;
+      if (Grid.rock[i] || Grid.low[i]) continue;
       let near = 0; for (const [dx, dy] of DIR4) { const x = ix(i) + dx, y = iy(i) + dy; if (inB(x, y) && Grid.rock[idx(x, y)]) near++; }
       if (!near) continue;
-      const [x, z] = W2(ix(i) + 0.2 + hash01(i, 22) * 0.6, iy(i) + 0.2 + hash01(i, 23) * 0.6);
-      rub.push({ pos: new THREE.Vector3(x, 0, z), rot: hash01(i, 24) * 6.28, scale: new THREE.Vector3(1, 1, 1).multiplyScalar(0.8 + hash01(i, 25) * 0.6),
-        col: new THREE.Color().setHSL(0.62, 0.08, 0.42 + hash01(i, 26) * 0.1) });
+      if (hash01(i, 21) < 0.45) {
+        const [x, z] = W2(ix(i) + 0.2 + hash01(i, 22) * 0.6, iy(i) + 0.2 + hash01(i, 23) * 0.6);
+        rub.push({ pos: new THREE.Vector3(x, 0, z), rot: hash01(i, 24) * 6.28, scale: new THREE.Vector3(1, 1, 1).multiplyScalar(0.8 + hash01(i, 25) * 0.6),
+          col: new THREE.Color().setHSL(0.62, 0.08, 0.44 + hash01(i, 26) * 0.1) });
+      } else if (hash01(i, 61) < 0.16) {
+        // 建築牆腳的荒野低面數灌木叢（小巧裝飾，呼應示意圖前景的深綠切面葉叢）
+        const [x, z] = W2(ix(i) + 0.25 + hash01(i, 62) * 0.5, iy(i) + 0.25 + hash01(i, 63) * 0.5);
+        bushes.push({ pos: new THREE.Vector3(x, 0, z), rot: hash01(i, 64) * 6.28, scale: new THREE.Vector3(1, 1, 1).multiplyScalar(0.45 + hash01(i, 65) * 0.28), col: new THREE.Color(0xffffff) });
+      }
     }
     inst(E.rubble, rub, false);
-    // 雜草：從裂縫和廢墟腳邊長出來
+    inst(E.bush, bushes, false);
+
+    // 雜草：從裂縫和牆邊長出來
     const weeds = [];
     for (let i = 0; i < N; i++) {
       if (Grid.rock[i] || Grid.low[i] || hash01(i, 41) > 0.16) continue;
       const [x, z] = W2(ix(i) + hash01(i, 42), iy(i) + hash01(i, 43));
       weeds.push({ pos: new THREE.Vector3(x, 0, z), rot: hash01(i, 44) * 6.28, scale: new THREE.Vector3(1, 1, 1).multiplyScalar(0.7 + hash01(i, 45) * 0.8),
-        col: new THREE.Color().setHSL(0.22 + hash01(i, 46) * 0.06, 0.3, 0.3 + hash01(i, 47) * 0.1) });
+        col: new THREE.Color().setHSL(0.26 + hash01(i, 46) * 0.06, 0.32, 0.28 + hash01(i, 47) * 0.1) });
     }
     inst(E.weed, weeds, false);
     this.paintFloor();
   },
-  /** 地板：城市廢墟的地面（柏油、碎掉的水泥板、泥土、雜草、褪色的道路標線、水窪、人孔蓋），不畫格線。
-   *  每局重畫一次；地形（廢墟、沙包）旁邊畫接觸陰影和灰塵，讓它們「站」在地上。 */
+
+  /** 地板：荒涼都市街區地面（雙向柏油大馬路、人行道磚與路緣石、斑馬線、車道虛線、裂縫、水窪、人孔蓋）。
+   *  每局重畫一次；建築與車輛下方畫接觸陰影與灰塵，讓場景物件穩穩「站」在地上。 */
   paintFloor() {
     const S = 32, g = this.floorCv.getContext('2d'), W = C * S, H = R * S, rnd01 = Math.random;
     const blot = (x, y, r, c, sy = 1) => { g.save(); g.translate(x, y); g.scale(1, sy); const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); };
-    /** 低解析度亂數 → 放大（平滑），做出大片、不規則的明暗變化 */
     const noise = (cols, rows, alpha, col) => {
       const c = document.createElement('canvas'); c.width = cols; c.height = rows; const cg = c.getContext('2d');
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { cg.fillStyle = `rgba(${col},${(rnd01() * alpha).toFixed(3)})`; cg.fillRect(x, y, 1, 1); }
       g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, W, H);
     };
-    g.fillStyle = '#252836'; g.fillRect(0, 0, W, H);
-    noise(14, 10, 0.5, '12,13,20'); noise(14, 10, 0.18, '120,125,140'); noise(60, 45, 0.22, '8,9,14');
-    // 碎掉的水泥板：不規則的多邊形，比柏油亮一點，接縫歪歪的（不跟格子對齊）
-    for (let k = 0; k < 14; k++) {
-      const cx = rnd01() * W, cy = rnd01() * H, rad = 60 + rnd01() * 140, n = 6 + (rnd01() * 4 | 0), rot = rnd01() * 6.28;
-      g.beginPath();
-      for (let j = 0; j < n; j++) { const a = rot + j / n * 6.283, r = rad * (0.6 + rnd01() * 0.5); g[j ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
-      g.closePath(); g.fillStyle = `rgba(78,82,96,${0.25 + rnd01() * 0.2})`; g.fill();
-      g.save(); g.clip(); g.strokeStyle = 'rgba(10,11,18,.45)'; g.lineWidth = 2; g.translate(cx, cy); g.rotate(rot);
-      for (let d = -rad; d < rad; d += 38 + rnd01() * 30) { g.beginPath(); g.moveTo(d, -rad); g.lineTo(d + (rnd01() - 0.5) * 12, rad); g.stroke(); }
-      for (let d = -rad; d < rad; d += 38 + rnd01() * 30) { g.beginPath(); g.moveTo(-rad, d); g.lineTo(rad, d + (rnd01() - 0.5) * 12); g.stroke(); }
-      g.restore();
-    }
-    // 褪色的道路：一條橫、一條直，標線斷斷續續（被廢墟壓過去也沒關係，像原本的街道）
-    const road = (hor, at) => {
-      g.save(); g.fillStyle = 'rgba(16,17,24,.4)';
-      if (hor) g.fillRect(0, at - S * 1.6, W, S * 3.2); else g.fillRect(at - S * 1.6, 0, S * 3.2, H);
-      const len = hor ? W : H;
-      for (let d = 0; d < len; d += 46) {
-        if (rnd01() < 0.3) continue;                                  // 磨掉的
-        g.fillStyle = `rgba(214,190,110,${0.12 + rnd01() * 0.14})`;
-        if (hor) g.fillRect(d, at - 2, 26, 4); else g.fillRect(at - 2, d, 4, 26);
-      }
-      g.fillStyle = 'rgba(200,205,215,.07)';
-      for (let d = 0; d < len; d += 8) { if (rnd01() < 0.25) continue; if (hor) { g.fillRect(d, at - S * 1.5, 8, 2); g.fillRect(d, at + S * 1.5, 8, 2); } else { g.fillRect(at - S * 1.5, d, 2, 8); g.fillRect(at + S * 1.5, d, 2, 8); } }
-      g.restore();
+    // 底色：荒廢都市水泥街區地坪
+    g.fillStyle = '#2d3242'; g.fillRect(0, 0, W, H);
+    noise(16, 12, 0.42, '14,17,28'); noise(16, 12, 0.16, '110,120,145'); noise(64, 48, 0.2, '10,12,20');
+
+    // 人行道水泥方磚格紋（淡淡的都市地磚感）
+    g.strokeStyle = 'rgba(12,15,24,.22)'; g.lineWidth = 1.5;
+    for (let x = 0; x < W; x += S * 1.5) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 0; y < H; y += S * 1.5) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+
+    // 都市十字大馬路（兩條橫向＋兩條直向柏油路，搭配路緣石、人行道與車道標線）
+    const Rds = this.roads || { h1: R * 0.26, h2: R * 0.74, v1: C * 0.26, v2: C * 0.74 };
+    const hList = [Rds.h1 * S, Rds.h2 * S], vList = [Rds.v1 * S, Rds.v2 * S];
+    const rw = S * 1.95;   // 半路寬（總路寬約 3.9 格）
+    const drawSidewalk = (hor, at) => {
+      g.fillStyle = 'rgba(92,98,116,.38)';
+      if (hor) { g.fillRect(0, at - rw - S * 0.65, W, S * 0.65); g.fillRect(0, at + rw, W, S * 0.65); }
+      else { g.fillRect(at - rw - S * 0.65, 0, S * 0.65, H); g.fillRect(at + rw, 0, S * 0.65, H); }
+      // 路緣石邊線
+      g.fillStyle = 'rgba(155,165,185,.22)';
+      if (hor) { g.fillRect(0, at - rw - 3, W, 3); g.fillRect(0, at + rw, W, 3); }
+      else { g.fillRect(at - rw - 3, 0, 3, H); g.fillRect(at + rw, 0, 3, H); }
     };
-    const ry = (R * (0.2 + rnd01() * 0.2)) * S, rx = (C * (0.62 + rnd01() * 0.2)) * S;
-    road(true, ry); road(false, rx);
-    g.fillStyle = 'rgba(200,205,215,.09)';                            // 路口的斑馬線
-    for (let k = -3; k <= 3; k++) g.fillRect(rx + S * 2, ry + k * 12 - 4, S * 1.2, 7);
-    // 泥土、水窪、油污、屍水
-    for (let k = 0; k < 18; k++) blot(rnd01() * W, rnd01() * H, 40 + rnd01() * 90, 'rgba(70,56,40,.28)', 0.6 + rnd01() * 0.6);
-    for (let k = 0; k < 10; k++) { const x = rnd01() * W, y = rnd01() * H, r = 18 + rnd01() * 36; blot(x, y, r, 'rgba(8,14,30,.65)', 0.55); blot(x - r * 0.2, y - r * 0.1, r * 0.5, 'rgba(120,140,190,.08)', 0.4); }
-    for (let k = 0; k < 14; k++) blot(rnd01() * W, rnd01() * H, 20 + rnd01() * 50, 'rgba(5,6,10,.45)', 0.7);
-    for (let k = 0; k < 6; k++) blot(rnd01() * W, rnd01() * H, 16 + rnd01() * 26, 'rgba(60,80,30,.25)', 0.8);
-    // 柏油顆粒
-    for (let k = 0; k < 14000; k++) { g.fillStyle = rnd01() < 0.5 ? 'rgba(190,195,215,.05)' : 'rgba(0,0,0,.2)'; g.fillRect(rnd01() * W, rnd01() * H, 1.5, 1.5); }
-    // 裂縫：會分岔的折線
-    g.strokeStyle = 'rgba(6,7,12,.6)'; g.lineCap = 'round';
+    const drawAsphalt = (hor, at) => {
+      g.fillStyle = '#1b1f2c';
+      if (hor) g.fillRect(0, at - rw, W, rw * 2); else g.fillRect(at - rw, 0, rw * 2, H);
+    };
+    const drawMarkings = (hor, at) => {
+      const len = hor ? W : H;
+      for (let d = 10; d < len; d += 44) {
+        if (rnd01() < 0.2) continue;
+        // 路口中央不畫車道虛線
+        const inCross = (hor ? vList : hList).some(c => Math.abs(d - c) < rw * 1.15);
+        if (inCross) continue;
+        g.fillStyle = `rgba(222,196,112,${0.26 + rnd01() * 0.14})`;
+        if (hor) g.fillRect(d, at - 2.5, 24, 5); else g.fillRect(at - 2.5, d, 5, 24);
+      }
+      // 路肩白線
+      g.fillStyle = 'rgba(215,222,235,.14)';
+      for (let d = 0; d < len; d += 12) {
+        if (rnd01() < 0.22) continue;
+        if (hor) { g.fillRect(d, at - rw + 6, 10, 2); g.fillRect(d, at + rw - 8, 10, 2); }
+        else { g.fillRect(at - rw + 6, d, 2, 10); g.fillRect(at + rw - 8, d, 2, 10); }
+      }
+    };
+    for (const y of hList) drawSidewalk(true, y);
+    for (const x of vList) drawSidewalk(false, x);
+    for (const y of hList) drawAsphalt(true, y);
+    for (const x of vList) drawAsphalt(false, x);
+    for (const y of hList) drawMarkings(true, y);
+    for (const x of vList) drawMarkings(false, x);
+
+    // 十字路口斑馬線
+    g.fillStyle = 'rgba(215,222,235,.22)';
+    for (const y of hList) {
+      for (const x of vList) {
+        for (let k = -3; k <= 3; k++) {
+          g.fillRect(x + rw + 6, y + k * 14 - 4, 24, 7);
+          g.fillRect(x - rw - 30, y + k * 14 - 4, 24, 7);
+          g.fillRect(x + k * 14 - 4, y + rw + 6, 7, 24);
+          g.fillRect(x + k * 14 - 4, y - rw - 30, 7, 24);
+        }
+      }
+    }
+
+    // 泥土、水窪、油污、苔蘚斑塊（荒廢感）
+    for (let k = 0; k < 18; k++) blot(rnd01() * W, rnd01() * H, 38 + rnd01() * 82, 'rgba(65,54,40,.24)', 0.6 + rnd01() * 0.6);
+    for (let k = 0; k < 12; k++) { const x = rnd01() * W, y = rnd01() * H, r = 18 + rnd01() * 34; blot(x, y, r, 'rgba(8,14,32,.62)', 0.55); blot(x - r * 0.2, y - r * 0.1, r * 0.5, 'rgba(130,155,210,.1)', 0.4); }
+    for (let k = 0; k < 14; k++) blot(rnd01() * W, rnd01() * H, 20 + rnd01() * 48, 'rgba(5,7,12,.45)', 0.7);
+    for (let k = 0; k < 10; k++) blot(rnd01() * W, rnd01() * H, 18 + rnd01() * 32, 'rgba(42,72,36,.24)', 0.8);
+
+    // 柏油顆粒質感
+    for (let k = 0; k < 14000; k++) { g.fillStyle = rnd01() < 0.5 ? 'rgba(190,200,220,.05)' : 'rgba(0,0,0,.22)'; g.fillRect(rnd01() * W, rnd01() * H, 1.5, 1.5); }
+
+    // 柏油大裂縫（呼應示意圖前景崩裂的路面）
+    g.strokeStyle = 'rgba(6,8,15,.72)'; g.lineCap = 'round';
     const crack = (x, y, a, w, depth) => {
       g.beginPath(); g.moveTo(x, y); g.lineWidth = w;
       const n = 5 + rnd01() * 7;
@@ -227,44 +425,46 @@ export const View = {
       }
       g.stroke();
     };
-    for (let k = 0; k < 40; k++) crack(rnd01() * W, rnd01() * H, rnd01() * 6.28, 1.6 + rnd01() * 1.4, 0);
-    // 人孔蓋
-    for (let k = 0; k < 4; k++) {
-      const x = rnd01() * W, y = rnd01() * H;
-      g.fillStyle = 'rgba(30,32,40,.9)'; g.beginPath(); g.arc(x, y, 11, 0, 6.283); g.fill();
-      g.strokeStyle = 'rgba(110,115,130,.35)'; g.lineWidth = 2; g.stroke();
-      g.beginPath(); for (let d = -6; d <= 6; d += 4) { g.moveTo(x - 8, y + d); g.lineTo(x + 8, y + d); } g.stroke();
+    for (let k = 0; k < 44; k++) crack(rnd01() * W, rnd01() * H, rnd01() * 6.28, 1.8 + rnd01() * 1.6, 0);
+
+    // 馬路上的人孔蓋
+    for (let k = 0; k < 6; k++) {
+      const onH = k % 2 === 0;
+      const x = onH ? rnd01() * W : vList[k % vList.length] + (rnd01() - 0.5) * rw;
+      const y = onH ? hList[k % hList.length] + (rnd01() - 0.5) * rw : rnd01() * H;
+      g.fillStyle = 'rgba(30,34,44,.92)'; g.beginPath(); g.arc(x, y, 10, 0, 6.283); g.fill();
+      g.strokeStyle = 'rgba(115,122,140,.4)'; g.lineWidth = 2; g.stroke();
+      g.beginPath(); for (let d = -6; d <= 6; d += 4) { g.moveTo(x - 7, y + d); g.lineTo(x + 7, y + d); } g.stroke();
     }
+
     // 無線電旁：直升機停機坪（救援直升機會降在這裡）
     const [hx, hy] = [(RADIO.x + 2.5) * S, RADIO.y * S];
-    g.strokeStyle = 'rgba(230,220,160,.22)'; g.lineWidth = 5; g.beginPath(); g.arc(hx, hy, S * 1.9, 0, 6.283); g.stroke();
-    g.fillStyle = 'rgba(230,220,160,.2)'; g.font = `900 ${S * 1.9}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('H', hx, hy + 2);
-    // 地形腳邊：灰塵＋接觸陰影
+    g.strokeStyle = 'rgba(230,220,160,.25)'; g.lineWidth = 5; g.beginPath(); g.arc(hx, hy, S * 1.9, 0, 6.283); g.stroke();
+    g.fillStyle = 'rgba(230,220,160,.22)'; g.font = `900 ${S * 1.9}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('H', hx, hy + 2);
+
+    // 建築、汽車與矮牆腳邊：灰塵＋接觸陰影
     for (let i = 0; i < N; i++) {
       const x = (ix(i) + 0.5) * S, y = (iy(i) + 0.5) * S;
-      if (Grid.rock[i]) { blot(x, y, S * 1.5, 'rgba(110,112,125,.12)'); blot(x, y, S * 1.05, 'rgba(3,4,8,.6)'); }
-      else if (Grid.low[i]) blot(x, y, S * 0.8, 'rgba(3,4,8,.4)');
+      if (Grid.rock[i]) { blot(x, y, S * 1.5, 'rgba(110,115,130,.12)'); blot(x, y, S * 1.05, 'rgba(3,5,10,.62)'); }
+      else if (Grid.low[i]) blot(x, y, S * 0.8, 'rgba(3,5,10,.42)');
     }
     this.floorTex.needsUpdate = true;
   },
   makeRadio() {
-    const g = new THREE.Group(), L = c => phong({ color: c });
-    const base = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 0.9), L(0x45506b)); base.position.y = 0.25; base.castShadow = true; g.add(base);
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 2.4, 6), L(0xb7bccb)); mast.position.set(0.3, 1.5, 0); mast.castShadow = true; g.add(mast);
-    this.radioLight = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff4040 })); this.radioLight.position.set(0.3, 2.75, 0); g.add(this.radioLight);
+    const g = new THREE.Group();
+    const tower = new THREE.Mesh(radioTowerGeo(), this.zMat);
+    tower.castShadow = true; tower.receiveShadow = true; g.add(tower);
+    this.radioLight = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4040 })); this.radioLight.position.set(0.28, 4.6, 0); g.add(this.radioLight);
     this.radioZone = new THREE.Mesh(new THREE.RingGeometry(CFG.EVAC.radius - 0.08, CFG.EVAC.radius, 64), new THREE.MeshBasicMaterial({ color: 0x6fdc8c, transparent: true, opacity: 0, depthWrite: false }));
     this.radioZone.rotation.x = -Math.PI / 2; this.radioZone.position.y = 0.03; g.add(this.radioZone);
-    this.radioBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 14, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x6fdc8c, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
-    this.radioBeam.position.y = 7; g.add(this.radioBeam);
-    // 無線電旁的細節：發電機、電線、小桌，讓它像一個據點
-    const gen = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.45, 0.45), L(0x6b5a3a)); gen.position.set(-0.9, 0.22, 0.3); gen.castShadow = true; g.add(gen);
-    const pnl = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.3, 0.05), L(0x2a3040)); pnl.position.set(-0.05, 0.42, 0.46); g.add(pnl);
-    this.radioLeds = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.02), new THREE.MeshBasicMaterial({ color: 0x6fdc8c })); this.radioLeds.position.set(-0.05, 0.48, 0.49); g.add(this.radioLeds);
+    this.radioBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 16, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x6fdc8c, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    this.radioBeam.position.set(0.28, 8, 0); g.add(this.radioBeam);
+    this.radioLeds = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.02), new THREE.MeshBasicMaterial({ color: 0x6fdc8c })); this.radioLeds.position.set(-0.05, 0.44, 0.50); g.add(this.radioLeds);
     // 撿到的零件會一個個裝到無線電上（看得到進度）
     const slots = [[0.3, 0.55, -0.25], [-0.35, 0.5, -0.1], [0, 0.5, 0.15], [-0.4, 0.5, 0.25], [0.35, 0.52, 0.25], [-0.05, 0.5, -0.3]];
     this.radioParts = slots.map((p, k) => { const m = new THREE.Mesh(partGeo(k), this.zMat); m.position.set(...p); m.scale.setScalar(0.75); m.visible = false; g.add(m); return m; });
     const [x, z] = W2(RADIO.x, RADIO.y); g.position.set(x, 0, z); this.scene.add(g);
-    this.rGlow = this.glowDecal(0xff5040, 7); this.rGlow.position.set(x + 0.3, 0.04, z);
+    this.rGlow = this.glowDecal(0xff5040, 7); this.rGlow.position.set(x + 0.28, 0.04, z);
     this.makeFire(x - 1.6, z + 0.9);
   },
   /** 營火：木柴＋火焰（加法混合的錐體，會跳動）＋火星＋地面光暈＋一個真光源（fireLight） */
@@ -352,22 +552,36 @@ export const View = {
     const torso = new THREE.Group(); torso.position.y = L.legLen; body.add(torso);     // 上半身以髖部為軸往前彎
     const tm = new THREE.Mesh(geo.body, this.zMat); tm.position.y = -L.legLen; torso.add(tm);
     const joint = (parent, mesh, x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); p.add(mesh); parent.add(p); return p; };
-    const l1 = joint(body, new THREE.Mesh(geo.leg, this.zMat), 0.1 * L.w, L.legLen), l2 = joint(body, new THREE.Mesh(geo.leg, this.zMat), -0.1 * L.w, L.legLen);
-    const sh = 0.3, sx = 0.25 * L.w;    // 肩膀：軀幹頂端往下一點
+    const l1 = joint(body, new THREE.Mesh(geo.leg, this.zMat), 0.095 * L.w, L.legLen), l2 = joint(body, new THREE.Mesh(geo.leg, this.zMat), -0.095 * L.w, L.legLen);
+    const sh = z.type === 'breaker' || z.type === 'vaulter' ? 0.35 : 0.32, sx = 0.225 * L.w;    // 肩膀：對齊新軀幹上肩位置
     const a1 = joint(torso, new THREE.Mesh(geo.armR, this.zMat), sx, sh), a2 = joint(torso, new THREE.Mesh(geo.armL, this.zMat), -sx, sh);
     torso.rotation.x = L.lean;
     const s = z.def.scale; body.scale.setScalar(s);
-    const alert = new THREE.Mesh(G.cone, M.alert); alert.rotation.x = Math.PI; alert.position.y = 1.4 * s; alert.visible = false; g.add(alert);
+    const alert = new THREE.Mesh(G.cone, M.alert); alert.rotation.x = Math.PI; alert.position.y = 1.48 * s; alert.visible = false; g.add(alert);
     this.scene.add(g);
-    return { g, body, torso, l1, l2, a1, a2, alert, look: L, phase: Math.random() * 6, hop: 0 };
+    return { g, body, torso, l1, l2, a1, a2, alert, look: L, phase: Math.random() * 6, hop: 0, quirk: (Math.random() - 0.5) * 0.18, armBias: (Math.random() - 0.5) * 0.24 };
   },
   makePlayer() {
-    // 跑酷者：身體一個 mesh，手腳掛在關節上擺動（模型在 models.js）
+    // 跑酷者：身體一個 mesh，手腳掛在關節上擺動，胸前加柔和漸層的手電筒體積光錐（呼應示意圖）
     const geo = playerGeos(), g = new THREE.Group();
     const bm = new THREE.Mesh(geo.body, this.zMat); bm.castShadow = true; g.add(bm);
     const limb = (x, y, lg) => { const piv = new THREE.Group(); piv.position.set(x, y, 0); const m = new THREE.Mesh(lg, this.zMat); m.castShadow = true; piv.add(m); g.add(piv); return piv; };
-    const legL = limb(0.08, 0.3, geo.leg), legR = limb(-0.08, 0.3, geo.leg);
-    const armL = limb(0.21, 0.6, geo.arm), armR = limb(-0.21, 0.6, geo.arm);
+    const legL = limb(0.085, 0.35, geo.leg), legR = limb(-0.085, 0.35, geo.leg);
+    const armL = limb(0.205, 0.66, geo.arm), armR = limb(-0.205, 0.66, geo.arm);
+    // 胸燈體積光錐：柔和半透明漸層，保留光束氛圍而不搶走地面與角色焦點
+    const bc = document.createElement('canvas'); bc.width = 16; bc.height = 64; const bg = bc.getContext('2d');
+    const bgr = bg.createLinearGradient(0, 0, 0, 64);
+    bgr.addColorStop(0, 'rgba(235,246,255,0.28)');
+    bgr.addColorStop(0.35, 'rgba(215,236,255,0.10)');
+    bgr.addColorStop(0.75, 'rgba(195,224,255,0.025)');
+    bgr.addColorStop(1, 'rgba(195,224,255,0)');
+    bg.fillStyle = bgr; bg.fillRect(0, 0, 16, 64);
+    const coneGeo = new THREE.CylinderGeometry(0.04, 1.45, 4.0, 14, 1, true);
+    coneGeo.translate(0, -2.0, 0); coneGeo.rotateX(-Math.PI / 2 + 0.14);
+    const beam = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({
+      map: new THREE.CanvasTexture(bc), transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    }));
+    beam.position.set(0, 0.56, 0.15); beam.renderOrder = 2; g.add(beam);
     this.scene.add(g);
     const wave = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40),
       new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -426,9 +640,10 @@ export const View = {
     this.scene.add(g); return o;
   },
   makeScrap() {
+    if (!this.scrapG) this.scrapG = scrapGeo();
     const g = new THREE.Group(), G = this.G, M = this.M;
-    const a = new THREE.Mesh(G.crate, M.crate); a.position.y = 0.15; a.castShadow = true; g.add(a);
-    const b = new THREE.Mesh(G.crate, M.crateTop); b.scale.setScalar(0.7); b.position.set(0.06, 0.4, 0.04); b.rotation.y = 0.5; b.castShadow = true; g.add(b);
+    const a = new THREE.Mesh(this.scrapG.base, this.zMat); a.castShadow = true; a.receiveShadow = true; g.add(a);
+    const b = new THREE.Mesh(this.scrapG.top, this.zMat); b.position.set(0.03, 0.36, 0.02); b.rotation.y = 0.45; b.castShadow = true; g.add(b);
     const ring = new THREE.Mesh(G.ring, M.goldRing); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
     this.scene.add(g); return { g, b, ring };
   },
@@ -616,26 +831,91 @@ export const View = {
     for (const z of Game.zombies) {
       let o = this.zMap.get(z.id);
       if (!o) { o = this.makeZombie(z); this.zMap.set(z.id, o); }
-      const [wx, wz] = W2(z.x, z.y), L = o.look;
-      o.hop += ((z.vaulting ? 0.32 : 0) - o.hop) * Math.min(1, real * 14);   // 跨越時往上跳
-      o.g.position.set(wx, o.hop, wz);
+      const [wx, wz] = W2(z.x, z.y), L = o.look, tp = z.type;
+      o.hop += ((z.vaulting ? 0.36 : 0) - o.hop) * Math.min(1, real * 14);   // 跨越時往上跳
       o.yaw = o.yaw === undefined ? yawOf(z.dir) : lerpAngle(o.yaw, yawOf(z.dir), 1 - Math.exp(-8 * real * UI.speed));
       o.g.rotation.y = o.yaw;
-      o.phase += dt * (z.moving ? z.def.speed * 6 : z.attacking ? 14 : 2);
-      // 走路：腳前後擺、手照各型的姿勢往前伸（盲衝伸最長）；攻擊：上半身往前撲、雙手亂抓
-      const sw = z.moving ? Math.sin(o.phase) * 0.55 : 0;
-      o.l1.rotation.x = sw; o.l2.rotation.x = -sw;
-      const arm = z.moving ? Math.sin(o.phase) * 0.3 : Math.sin(o.phase * 0.5) * 0.08;
-      o.a1.rotation.x = z.attacking ? L.reach - 0.35 + Math.sin(o.phase) * 0.6 : L.reach - arm;
-      o.a2.rotation.x = z.attacking ? L.reach - 0.35 - Math.sin(o.phase) * 0.6 : L.reach + arm * (z.type === 'breaker' ? 0.3 : 1);
-      o.torso.rotation.x = L.lean * (z.moving ? 1 : 0.6) + (z.attacking ? 0.22 + Math.sin(o.phase) * 0.08 : 0);
-      o.torso.rotation.z = z.waiting ? Math.sin(t * 1.5 + o.phase) * 0.06 : 0;
-      o.body.rotation.z = z.moving ? Math.sin(o.phase * 0.5) * 0.08 : 0;
+      const cadence = tp === 'breaker' ? 4.4 : tp === 'vaulter' ? 6.8 : tp === 'pathfinder' ? 5.6 : 6.2;
+      o.phase += dt * (z.moving ? z.def.speed * cadence : z.attacking ? (tp === 'breaker' ? 9.5 : 14) : 2.1);
+      const ph = o.phase, sp = Math.sin(ph), cp = Math.cos(ph);
+      let bob = 0;
+
+      if (tp === 'rusher') {
+        // 盲衝：前撲奔跑、雙臂不對稱前伸抓撲、適度重心晃動（避免左右搖擺過大）
+        const sw = z.moving ? sp * 0.62 : 0;
+        o.l1.rotation.x = sw; o.l2.rotation.x = -sw * 0.9;
+        bob = z.moving ? Math.abs(sp) * 0.035 : 0;
+        if (z.attacking) {
+          o.a1.rotation.set(L.reach - 0.35 + sp * 0.72, 0, 0.18);
+          o.a2.rotation.set(L.reach - 0.35 - sp * 0.72, 0, -0.18);
+        } else {
+          o.a1.rotation.set(L.reach + o.armBias - sp * 0.28, 0, 0.12 + cp * 0.05);
+          o.a2.rotation.set(L.reach - o.armBias + cp * 0.32, 0, -0.12 - sp * 0.05);
+        }
+        o.torso.rotation.set(L.lean * (z.moving ? 1.1 : 0.65) + (z.attacking ? 0.22 + sp * 0.08 : 0), z.moving ? sp * 0.08 : 0, o.quirk * 0.35 + (z.moving ? cp * 0.03 : 0));
+        o.body.rotation.z = z.moving ? sp * 0.045 : 0;
+      } else if (tp === 'pathfinder') {
+        // 繞路：冷靜敏捷的追蹤步伐、雙臂自然前後擺動（不僵直平舉）、待機時左右張望
+        const sw = z.moving ? sp * 0.68 : 0;
+        o.l1.rotation.x = sw; o.l2.rotation.x = -sw;
+        bob = z.moving ? Math.abs(sp) * 0.032 : 0;
+        if (z.attacking) {
+          o.a1.rotation.set(-1.35 + sp * 0.65, 0, 0.12);
+          o.a2.rotation.set(-1.1 - sp * 0.55, 0, -0.12);
+        } else {
+          o.a1.rotation.set(z.moving ? -0.32 - sw * 0.85 : -0.18 + sp * 0.06, 0, 0.08);
+          o.a2.rotation.set(z.moving ? -0.32 + sw * 0.85 : -0.18 - sp * 0.06, 0, -0.08);
+        }
+        const scan = !z.moving && !z.attacking ? Math.sin(t * 1.6 + o.phase) * 0.22 : (z.moving ? -sp * 0.14 : 0);
+        o.torso.rotation.set(L.lean * (z.moving ? 1.2 : 0.5) + (z.attacking ? 0.2 : 0), scan, o.quirk * 0.35);
+        o.body.rotation.z = z.moving ? sp * 0.04 : 0;
+      } else if (tp === 'breaker') {
+        // 拆除：沉重踏步＋右手高舉扛大鐵鎚，拆牆／攻擊時大幅高舉往下重砸！
+        const sw = z.moving ? sp * 0.48 : 0;
+        o.l1.rotation.x = sw; o.l2.rotation.x = -sw;
+        bob = z.moving ? Math.abs(sp) * 0.055 : 0;
+        if (z.attacking) {
+          // 蓄力高舉 → 猛力下砸的雙拍重鎚揮擊
+          const smash = Math.sin(ph) > 0 ? -2.45 - Math.sin(ph) * 0.35 : -0.35 + Math.sin(ph) * 0.45;
+          o.a1.rotation.set(smash, 0, 0.12);
+          o.a2.rotation.set(-0.65 - sp * 0.3, 0, -0.24);
+          o.torso.rotation.set(0.18 + (Math.sin(ph) > 0 ? -0.18 : 0.32), sp * 0.14, 0);
+        } else {
+          // 走路時右手將大鐵鎚斜扛在肩側上方（呼應示意圖左側拆除殭屍），左手低垂平衡
+          o.a1.rotation.set(-2.05 + (z.moving ? sp * 0.16 : sp * 0.05), 0, 0.22);
+          o.a2.rotation.set(-0.28 + sw * 0.65, 0, -0.20);
+          o.torso.rotation.set(L.lean * (z.moving ? 1.0 : 0.6), z.moving ? sp * 0.1 : 0, o.quirk * 0.5);
+        }
+        o.body.rotation.z = z.moving ? sp * 0.13 : 0;
+      } else {
+        // 跑酷（vaulter）：壓低身體的高速衝刺擺臂＋翻牆時的騰空收腿張臂跑酷姿勢（呼應示意圖空中青衣殭屍）
+        const sw = z.moving ? sp * 0.88 : 0;
+        if (z.vaulting) {
+          o.l1.rotation.x = -1.18; o.l2.rotation.x = -0.42;
+          o.a1.rotation.set(-1.05, 0, 0.72); o.a2.rotation.set(-0.85, 0, -0.72);
+          o.torso.rotation.set(0.55, 0, 0.08);
+          o.body.rotation.z = 0;
+        } else {
+          o.l1.rotation.x = sw; o.l2.rotation.x = -sw;
+          bob = z.moving ? Math.abs(sp) * 0.06 : 0;
+          if (z.attacking) {
+            o.a1.rotation.set(-1.35 + sp * 0.75, 0, 0.18);
+            o.a2.rotation.set(-1.35 - sp * 0.75, 0, -0.18);
+          } else {
+            // 像短跑選手一樣大幅度前後交替擺臂
+            o.a1.rotation.set(z.moving ? -0.45 - sw * 1.1 : -0.35 + sp * 0.08, 0, 0.12);
+            o.a2.rotation.set(z.moving ? -0.45 + sw * 1.1 : -0.35 - sp * 0.08, 0, -0.12);
+          }
+          o.torso.rotation.set((z.moving ? 0.48 : 0.22) + (z.attacking ? 0.18 : 0), z.moving ? -sp * 0.22 : 0, o.quirk * 0.4);
+          o.body.rotation.z = z.moving ? sp * 0.07 : 0;
+        }
+      }
+      o.g.position.set(wx, o.hop + bob, wz);
       const f = z.flash > 0 ? 1.18 : 1; o.body.scale.set(z.def.scale * f, z.def.scale / f, z.def.scale * f);
       if (nb < MAX_BLOBS) { const s = z.r * 3 * z.def.scale; bm.makeScale(s, 1, s); bm.setPosition(wx, 0.025, wz); this.blobs.setMatrixAt(nb++, bm); }
       // 頭上標記：紅 = 發現你；黃 = 被障礙卡住
       o.alert.visible = z.alertT > 0 || z.stuckMark > 0 || z.trapMark > 0; o.alert.material = z.alertT > 0 ? this.M.alert : this.M.stuck;
-      o.alert.position.y = 1.4 * z.def.scale + Math.sin(t * 12) * 0.05;
+      o.alert.position.y = 1.48 * z.def.scale + Math.sin(t * 12) * 0.05;
       if (z.stuckMark > 0) o.body.position.x = Math.sin(t * 40) * 0.03; else o.body.position.x = 0;
     }
     this.blobs.count = nb; this.blobs.instanceMatrix.needsUpdate = true;
