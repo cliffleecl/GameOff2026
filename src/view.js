@@ -15,13 +15,16 @@ import { Sound } from './audio.js';
 const phong = o => new THREE.MeshPhongMaterial(Object.assign({ shininess: 4, specular: 0x101420, flatShading: true }, o));
 
 const MAX_BLOBS = 80;         // 腳下圓形陰影（殭屍用，一次畫完）的上限
+const MAX_Z_INST = 64;        // 每型殭屍的 InstancedMesh 上限（全場上限 50 隻＋餘裕）
 const MAX_PARTS = 90;         // 粒子合批上限（InstancedMesh）
 const MAX_SPEED_LINES = 18;   // 速度線合批上限（InstancedMesh）
 const MAX_EMBERS = 10;        // 營火火星合批上限（InstancedMesh）
 const MIST_COUNT = 34;        // 飄動霧團數量（合併為單一 InstancedMesh）
 
 // 每幀共用的暫存物件，避免在 sync 迴圈裡反覆 new 造成 GC 抖動
-const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+const _m4 = new THREE.Matrix4(), _mG = new THREE.Matrix4(), _mBody = new THREE.Matrix4(), _mTorso = new THREE.Matrix4(), _mPart = new THREE.Matrix4();
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _up = new THREE.Vector3(0, 1, 0);
+const _qAlert = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
 const _v3 = new THREE.Vector3(), _v3b = new THREE.Vector3(), _v3c = new THREE.Vector3(), _col = new THREE.Color();
 const _aliveScraps = new Set();
 
@@ -605,37 +608,91 @@ export const View = {
     const bg = new THREE.PlaneGeometry(1, 1); bg.rotateX(-Math.PI / 2);
     this.blobs = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }), MAX_BLOBS);
     this.blobs.count = 0; this.blobs.frustumCulled = false; this.blobs.renderOrder = 1; this.scene.add(this.blobs);
+    this.makeZombieBatches();
+  },
+  /** 四型殭屍各建 4 個 InstancedMesh（軀幹、雙腿共用、右臂、左臂）＋1 個共用警示錐：不論 5 隻或 50 隻最多固定 17 次 draw call */
+  makeZombieBatches() {
+    this.zBatches = {};
+    const mk = (geo, cap) => {
+      const m = new THREE.InstancedMesh(geo, this.zMat, cap);
+      m.count = 0; m.frustumCulled = false; this.scene.add(m); return m;
+    };
+    for (const type of TYPES) {
+      const geo = zombieGeos(type);
+      this.zBatches[type] = {
+        body: mk(geo.body, MAX_Z_INST),
+        leg:  mk(geo.leg, MAX_Z_INST * 2),
+        armR: mk(geo.armR, MAX_Z_INST),
+        armL: mk(geo.armL, MAX_Z_INST),
+        n: 0,
+      };
+    }
+    this.alertInst = new THREE.InstancedMesh(this.G.cone, new THREE.MeshBasicMaterial({ color: 0xffffff }), MAX_Z_INST);
+    this.alertInst.frustumCulled = false;
+    for (let k = 0; k < MAX_Z_INST; k++) this.alertInst.setColorAt(k, _col.setHex(0xff3b30));
+    this.alertInst.count = 0;
+    if (this.alertInst.instanceColor) this.alertInst.instanceColor.needsUpdate = true;
+    this.scene.add(this.alertInst);
   },
   makeZombie(z) {
-    // 身體一個 mesh，手腳各掛在關節上（共 5 次繪製）。殭屍不投射真陰影，改用腳下的圓形陰影（blobs）
-    const G = this.G, M = this.M, L = ZOMBIE_LOOK[z.type], geo = zombieGeos(z.type), g = new THREE.Group(); g.rotation.order = 'YXZ';
-    const body = new THREE.Group(); g.add(body);
-    const torso = new THREE.Group(); torso.position.y = L.legLen; body.add(torso);     // 上半身以髖部為軸往前彎
-    const tm = new THREE.Mesh(geo.body, this.zMat); tm.position.y = -L.legLen; torso.add(tm);
-    const joint = (parent, mesh, x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); p.add(mesh); parent.add(p); return p; };
-    const l1 = joint(body, new THREE.Mesh(geo.leg, this.zMat), 0.095 * L.w, L.legLen), l2 = joint(body, new THREE.Mesh(geo.leg, this.zMat), -0.095 * L.w, L.legLen);
-    const sh = z.type === 'breaker' || z.type === 'runner' ? 0.35 : 0.32, sx = 0.225 * L.w;    // 肩膀：對齊新軀幹上肩位置
-    const a1 = joint(torso, new THREE.Mesh(geo.armR, this.zMat), sx, sh), a2 = joint(torso, new THREE.Mesh(geo.armL, this.zMat), -sx, sh);
-    torso.rotation.x = L.lean;
-    const s = z.def.scale; body.scale.setScalar(s);
-    const alert = new THREE.Mesh(G.cone, M.alert); alert.rotation.x = Math.PI; alert.position.y = 1.48 * s; alert.visible = false; g.add(alert);
-    this.scene.add(g);
-    return { type: z.type, g, body, torso, l1, l2, a1, a2, alert, look: L, phase: Math.random() * 6, hop: 0, quirk: (Math.random() - 0.5) * 0.18, armBias: (Math.random() - 0.5) * 0.24 };
+    return {
+      type: z.type, look: ZOMBIE_LOOK[z.type], phase: Math.random() * 6, hop: 0, yaw: undefined,
+      quirk: (Math.random() - 0.5) * 0.18, armBias: (Math.random() - 0.5) * 0.24,
+      wx: 0, wz: 0, scale: z.def.scale, fx: 1, fy: 1, bx: 0, bodyRz: 0,
+      tx: ZOMBIE_LOOK[z.type].lean, ty: 0, tz: 0, l1x: 0, l2x: 0, a1x: 0, a1z: 0, a2x: 0, a2z: 0,
+    };
   },
-  /** 從物件池取出殭屍模型並重設姿態；池空才新建 */
+  /** 從物件池取出殭屍動畫狀態並重設；池空才新建 */
   acquireZombie(z) {
     const pool = this.zPools[z.type];
     const o = pool.length ? pool.pop() : this.makeZombie(z);
-    o.g.visible = true; o.g.position.set(0, 0, 0); o.g.rotation.set(0, 0, 0);
-    o.body.position.set(0, 0, 0); o.body.rotation.set(0, 0, 0); o.body.scale.setScalar(z.def.scale);
-    o.torso.rotation.set(o.look.lean, 0, 0);
-    o.l1.rotation.set(0, 0, 0); o.l2.rotation.set(0, 0, 0); o.a1.rotation.set(0, 0, 0); o.a2.rotation.set(0, 0, 0);
-    o.alert.visible = false; o.yaw = undefined; o.hop = 0; o.phase = Math.random() * 6;
+    o.yaw = undefined; o.hop = 0; o.phase = Math.random() * 6;
+    o.scale = z.def.scale; o.fx = 1; o.fy = 1; o.bx = 0; o.bodyRz = 0;
+    o.tx = o.look.lean; o.ty = 0; o.tz = 0; o.l1x = 0; o.l2x = 0; o.a1x = 0; o.a1z = 0; o.a2x = 0; o.a2z = 0;
     return o;
   },
   releaseZombie(o) {
-    o.g.visible = false; o.alert.visible = false;
     this.zPools[o.type].push(o);
+  },
+  /** 把單一殭屍的關節矩陣寫入對應類型的 InstancedMesh（與原本 Group 階層完全等價） */
+  pushZombieInst(o, gy) {
+    const B = this.zBatches[o.type];
+    if (!B || B.n >= MAX_Z_INST) return;
+    const n = B.n++, L = o.look, legLen = L.legLen, lx = 0.095 * L.w;
+    const sh = o.type === 'breaker' || o.type === 'runner' ? 0.35 : 0.32, sx = 0.225 * L.w;
+    // g：世界位置與面向
+    _q.setFromAxisAngle(_up, o.yaw || 0);
+    _mG.compose(_v3.set(o.wx, gy, o.wz), _q, _v3b.set(1, 1, 1));
+    // body：抖動位移、左右搖擺、受擊壓扁縮放
+    _e.set(0, 0, o.bodyRz); _q.setFromEuler(_e);
+    _m4.compose(_v3.set(o.bx, 0, 0), _q, _v3b.set(o.scale * o.fx, o.scale * o.fy, o.scale * o.fx));
+    _mBody.multiplyMatrices(_mG, _m4);
+    // torso：以髖部為軸前傾／轉身
+    _e.set(o.tx, o.ty, o.tz); _q.setFromEuler(_e);
+    _m4.compose(_v3.set(0, legLen, 0), _q, _v3b.set(1, 1, 1));
+    _mTorso.multiplyMatrices(_mBody, _m4);
+    // 軀幹（往下偏移 -legLen）
+    _m4.makeTranslation(0, -legLen, 0);
+    _mPart.multiplyMatrices(_mTorso, _m4);
+    B.body.setMatrixAt(n, _mPart);
+    // 雙腿（共用同一個 leg InstancedMesh）
+    _e.set(o.l1x, 0, 0); _q.setFromEuler(_e);
+    _m4.compose(_v3.set(lx, legLen, 0), _q, _v3b.set(1, 1, 1));
+    _mPart.multiplyMatrices(_mBody, _m4);
+    B.leg.setMatrixAt(n * 2, _mPart);
+    _e.set(o.l2x, 0, 0); _q.setFromEuler(_e);
+    _m4.compose(_v3.set(-lx, legLen, 0), _q, _v3b.set(1, 1, 1));
+    _mPart.multiplyMatrices(_mBody, _m4);
+    B.leg.setMatrixAt(n * 2 + 1, _mPart);
+    // 雙臂
+    _e.set(o.a1x, 0, o.a1z); _q.setFromEuler(_e);
+    _m4.compose(_v3.set(sx, sh, 0), _q, _v3b.set(1, 1, 1));
+    _mPart.multiplyMatrices(_mTorso, _m4);
+    B.armR.setMatrixAt(n, _mPart);
+    _e.set(o.a2x, 0, o.a2z); _q.setFromEuler(_e);
+    _m4.compose(_v3.set(-sx, sh, 0), _q, _v3b.set(1, 1, 1));
+    _mPart.multiplyMatrices(_mTorso, _m4);
+    B.armL.setMatrixAt(n, _mPart);
   },
   makePlayer() {
     // 跑酷者：身體一個 mesh，手腳掛在關節上擺動，胸前加柔和漸層的手電筒體積光錐（呼應示意圖）
@@ -764,6 +821,9 @@ export const View = {
     for (const o of this.sMap.values()) this.releaseStructure(o);
     for (const o of this.scMap.values()) this.releaseScrap(o);
     this.zMap.clear(); this.sMap.clear(); this.scMap.clear(); this.corpses.length = 0;
+    if (this.zBatches) for (const type of TYPES) { const B = this.zBatches[type]; B.body.count = B.leg.count = B.armR.count = B.armL.count = 0; }
+    if (this.alertInst) this.alertInst.count = 0;
+    if (this.blobs) this.blobs.count = 0;
     for (const p of this.parts) p.t = 0;
     if (this.partInst) this.partInst.count = 0;
     for (const L of this.speedLines) L.t = 0;
@@ -867,7 +927,7 @@ export const View = {
     // 遠處被回收的殭屍直接回物件池；畫面附近才播沉入地面動畫，播完再回池
     FX.despawn = z => {
       const o = this.zMap.get(z.id); if (!o) return;
-      this.zMap.delete(z.id); o.alert.visible = false;
+      this.zMap.delete(z.id);
       if (Math.hypot(z.x - Game.player.x, z.y - Game.player.y) > 16) this.releaseZombie(o);
       else this.corpses.push({ o, t: 0 });
     };
@@ -1009,105 +1069,127 @@ export const View = {
     this.flash.intensity = this.boarded ? 0 : 3.2;
   },
   syncZombies(dt, real, t) {
-    let nb = 0;
+    for (const type of TYPES) this.zBatches[type].n = 0;
+    let nb = 0, na = 0;
+    // 視距粗篩：超過鏡頭可見範圍一大截的殭屍直接跳過上傳，避免無謂頂點計算
+    const cullR = Math.max(18, this.camDist * 1.25), cx = this.camLook.x, cz = this.camLook.z;
     for (const z of Game.zombies) {
       let o = this.zMap.get(z.id);
       if (!o) { o = this.acquireZombie(z); this.zMap.set(z.id, o); }
       const [wx, wz] = W2(z.x, z.y), L = o.look, tp = z.type;
+      o.wx = wx; o.wz = wz;
       o.hop += ((z.vaulting ? 0.36 : 0) - o.hop) * Math.min(1, real * 14);   // 跨越時往上跳
       o.yaw = o.yaw === undefined ? yawOf(z.dir) : lerpAngle(o.yaw, yawOf(z.dir), 1 - Math.exp(-8 * real * UI.speed));
-      o.g.rotation.y = o.yaw;
       const cadence = tp === 'breaker' ? 4.4 : tp === 'runner' ? 6.8 : tp === 'tracker' ? 5.6 : 6.2;
       o.phase += dt * (z.moving ? z.def.speed * cadence : z.attacking ? (tp === 'breaker' ? 9.5 : 14) : 2.1);
+      if (Math.abs(wx - cx) > cullR || Math.abs(wz - cz) > cullR) continue;
       const ph = o.phase, sp = Math.sin(ph), cp = Math.cos(ph);
       let bob = 0;
 
       if (tp === 'rusher') {
         // 盲衝：前撲奔跑、雙臂不對稱前伸抓撲、適度重心晃動（避免左右搖擺過大）
         const sw = z.moving ? sp * 0.62 : 0;
-        o.l1.rotation.x = sw; o.l2.rotation.x = -sw * 0.9;
+        o.l1x = sw; o.l2x = -sw * 0.9;
         bob = z.moving ? Math.abs(sp) * 0.035 : 0;
         if (z.attacking) {
-          o.a1.rotation.set(L.reach - 0.35 + sp * 0.72, 0, 0.18);
-          o.a2.rotation.set(L.reach - 0.35 - sp * 0.72, 0, -0.18);
+          o.a1x = L.reach - 0.35 + sp * 0.72; o.a1z = 0.18;
+          o.a2x = L.reach - 0.35 - sp * 0.72; o.a2z = -0.18;
         } else {
-          o.a1.rotation.set(L.reach + o.armBias - sp * 0.28, 0, 0.12 + cp * 0.05);
-          o.a2.rotation.set(L.reach - o.armBias + cp * 0.32, 0, -0.12 - sp * 0.05);
+          o.a1x = L.reach + o.armBias - sp * 0.28; o.a1z = 0.12 + cp * 0.05;
+          o.a2x = L.reach - o.armBias + cp * 0.32; o.a2z = -0.12 - sp * 0.05;
         }
-        o.torso.rotation.set(L.lean * (z.moving ? 1.1 : 0.65) + (z.attacking ? 0.22 + sp * 0.08 : 0), z.moving ? sp * 0.08 : 0, o.quirk * 0.35 + (z.moving ? cp * 0.03 : 0));
-        o.body.rotation.z = z.moving ? sp * 0.045 : 0;
+        o.tx = L.lean * (z.moving ? 1.1 : 0.65) + (z.attacking ? 0.22 + sp * 0.08 : 0);
+        o.ty = z.moving ? sp * 0.08 : 0;
+        o.tz = o.quirk * 0.35 + (z.moving ? cp * 0.03 : 0);
+        o.bodyRz = z.moving ? sp * 0.045 : 0;
       } else if (tp === 'tracker') {
-        // 繞路：冷靜敏捷的追蹤步伐、雙臂自然前後擺動（不僵直平舉）、待機時左右張望
+        // 追蹤：冷靜敏捷的追蹤步伐、雙臂自然前後擺動（不僵直平舉）、待機時左右張望
         const sw = z.moving ? sp * 0.68 : 0;
-        o.l1.rotation.x = sw; o.l2.rotation.x = -sw;
+        o.l1x = sw; o.l2x = -sw;
         bob = z.moving ? Math.abs(sp) * 0.032 : 0;
         if (z.attacking) {
-          o.a1.rotation.set(-1.35 + sp * 0.65, 0, 0.12);
-          o.a2.rotation.set(-1.1 - sp * 0.55, 0, -0.12);
+          o.a1x = -1.35 + sp * 0.65; o.a1z = 0.12;
+          o.a2x = -1.1 - sp * 0.55; o.a2z = -0.12;
         } else {
-          o.a1.rotation.set(z.moving ? -0.32 - sw * 0.85 : -0.18 + sp * 0.06, 0, 0.08);
-          o.a2.rotation.set(z.moving ? -0.32 + sw * 0.85 : -0.18 - sp * 0.06, 0, -0.08);
+          o.a1x = z.moving ? -0.32 - sw * 0.85 : -0.18 + sp * 0.06; o.a1z = 0.08;
+          o.a2x = z.moving ? -0.32 + sw * 0.85 : -0.18 - sp * 0.06; o.a2z = -0.08;
         }
-        const scan = !z.moving && !z.attacking ? Math.sin(t * 1.6 + o.phase) * 0.22 : (z.moving ? -sp * 0.14 : 0);
-        o.torso.rotation.set(L.lean * (z.moving ? 1.2 : 0.5) + (z.attacking ? 0.2 : 0), scan, o.quirk * 0.35);
-        o.body.rotation.z = z.moving ? sp * 0.04 : 0;
+        o.tx = L.lean * (z.moving ? 1.2 : 0.5) + (z.attacking ? 0.2 : 0);
+        o.ty = !z.moving && !z.attacking ? Math.sin(t * 1.6 + o.phase) * 0.22 : (z.moving ? -sp * 0.14 : 0);
+        o.tz = o.quirk * 0.35;
+        o.bodyRz = z.moving ? sp * 0.04 : 0;
       } else if (tp === 'breaker') {
         // 拆除：沉重踏步＋右手高舉扛大鐵鎚，拆牆／攻擊時大幅高舉往下重砸！
         const sw = z.moving ? sp * 0.48 : 0;
-        o.l1.rotation.x = sw; o.l2.rotation.x = -sw;
+        o.l1x = sw; o.l2x = -sw;
         bob = z.moving ? Math.abs(sp) * 0.055 : 0;
         if (z.attacking) {
           // 蓄力高舉 → 猛力下砸的雙拍重鎚揮擊
-          const smash = Math.sin(ph) > 0 ? -2.45 - Math.sin(ph) * 0.35 : -0.35 + Math.sin(ph) * 0.45;
-          o.a1.rotation.set(smash, 0, 0.12);
-          o.a2.rotation.set(-0.65 - sp * 0.3, 0, -0.24);
-          o.torso.rotation.set(0.18 + (Math.sin(ph) > 0 ? -0.18 : 0.32), sp * 0.14, 0);
+          o.a1x = sp > 0 ? -2.45 - sp * 0.35 : -0.35 + sp * 0.45; o.a1z = 0.12;
+          o.a2x = -0.65 - sp * 0.3; o.a2z = -0.24;
+          o.tx = 0.18 + (sp > 0 ? -0.18 : 0.32); o.ty = sp * 0.14; o.tz = 0;
         } else {
           // 走路時右手將大鐵鎚斜扛在肩側上方（呼應示意圖左側拆除殭屍），左手低垂平衡
-          o.a1.rotation.set(-2.05 + (z.moving ? sp * 0.16 : sp * 0.05), 0, 0.22);
-          o.a2.rotation.set(-0.28 + sw * 0.65, 0, -0.20);
-          o.torso.rotation.set(L.lean * (z.moving ? 1.0 : 0.6), z.moving ? sp * 0.1 : 0, o.quirk * 0.5);
+          o.a1x = -2.05 + (z.moving ? sp * 0.16 : sp * 0.05); o.a1z = 0.22;
+          o.a2x = -0.28 + sw * 0.65; o.a2z = -0.20;
+          o.tx = L.lean * (z.moving ? 1.0 : 0.6); o.ty = z.moving ? sp * 0.1 : 0; o.tz = o.quirk * 0.5;
         }
-        o.body.rotation.z = z.moving ? sp * 0.13 : 0;
+        o.bodyRz = z.moving ? sp * 0.13 : 0;
       } else {
         // 跑酷（runner）：壓低身體的高速衝刺擺臂＋翻牆時的騰空收腿張臂跑酷姿勢（呼應示意圖空中青衣殭屍）
         const sw = z.moving ? sp * 0.88 : 0;
         if (z.vaulting) {
-          o.l1.rotation.x = -1.18; o.l2.rotation.x = -0.42;
-          o.a1.rotation.set(-1.05, 0, 0.72); o.a2.rotation.set(-0.85, 0, -0.72);
-          o.torso.rotation.set(0.55, 0, 0.08);
-          o.body.rotation.z = 0;
+          o.l1x = -1.18; o.l2x = -0.42;
+          o.a1x = -1.05; o.a1z = 0.72; o.a2x = -0.85; o.a2z = -0.72;
+          o.tx = 0.55; o.ty = 0; o.tz = 0.08; o.bodyRz = 0;
         } else {
-          o.l1.rotation.x = sw; o.l2.rotation.x = -sw;
+          o.l1x = sw; o.l2x = -sw;
           bob = z.moving ? Math.abs(sp) * 0.06 : 0;
           if (z.attacking) {
-            o.a1.rotation.set(-1.35 + sp * 0.75, 0, 0.18);
-            o.a2.rotation.set(-1.35 - sp * 0.75, 0, -0.18);
+            o.a1x = -1.35 + sp * 0.75; o.a1z = 0.18;
+            o.a2x = -1.35 - sp * 0.75; o.a2z = -0.18;
           } else {
             // 像短跑選手一樣大幅度前後交替擺臂
-            o.a1.rotation.set(z.moving ? -0.45 - sw * 1.1 : -0.35 + sp * 0.08, 0, 0.12);
-            o.a2.rotation.set(z.moving ? -0.45 + sw * 1.1 : -0.35 - sp * 0.08, 0, -0.12);
+            o.a1x = z.moving ? -0.45 - sw * 1.1 : -0.35 + sp * 0.08; o.a1z = 0.12;
+            o.a2x = z.moving ? -0.45 + sw * 1.1 : -0.35 - sp * 0.08; o.a2z = -0.12;
           }
-          o.torso.rotation.set((z.moving ? 0.48 : 0.22) + (z.attacking ? 0.18 : 0), z.moving ? -sp * 0.22 : 0, o.quirk * 0.4);
-          o.body.rotation.z = z.moving ? sp * 0.07 : 0;
+          o.tx = (z.moving ? 0.48 : 0.22) + (z.attacking ? 0.18 : 0);
+          o.ty = z.moving ? -sp * 0.22 : 0;
+          o.tz = o.quirk * 0.4;
+          o.bodyRz = z.moving ? sp * 0.07 : 0;
         }
       }
-      o.g.position.set(wx, o.hop + bob, wz);
-      const f = z.flash > 0 ? 1.18 : 1; o.body.scale.set(z.def.scale * f, z.def.scale / f, z.def.scale * f);
+      const f = z.flash > 0 ? 1.18 : 1;
+      o.scale = z.def.scale; o.fx = f; o.fy = 1 / f;
+      o.bx = z.stuckMark > 0 ? Math.sin(t * 40) * 0.03 : 0;
+      const gy = o.hop + bob;
+      this.pushZombieInst(o, gy);
       if (nb < MAX_BLOBS) { const s = z.r * 3 * z.def.scale; _m4.makeScale(s, 1, s); _m4.setPosition(wx, 0.025, wz); this.blobs.setMatrixAt(nb++, _m4); }
-      // 頭上標記：紅 = 發現你；黃 = 被障礙卡住
-      o.alert.visible = z.alertT > 0 || z.stuckMark > 0 || z.trapMark > 0; o.alert.material = z.alertT > 0 ? this.M.alert : this.M.stuck;
-      o.alert.position.y = 1.48 * z.def.scale + Math.sin(t * 12) * 0.05;
-      if (z.stuckMark > 0) o.body.position.x = Math.sin(t * 40) * 0.03; else o.body.position.x = 0;
+      // 頭上標記：紅 = 發現你；黃 = 被障礙卡住／識破陷阱（合批成 1 個 InstancedMesh）
+      if ((z.alertT > 0 || z.stuckMark > 0 || z.trapMark > 0) && na < MAX_Z_INST) {
+        _m4.compose(_v3.set(wx, gy + 1.48 * z.def.scale + Math.sin(t * 12) * 0.05, wz), _qAlert, _v3b.set(1, 1, 1));
+        this.alertInst.setMatrixAt(na, _m4);
+        this.alertInst.setColorAt(na, _col.setHex(z.alertT > 0 ? 0xff3b30 : 0xffd34d));
+        na++;
+      }
     }
-    this.blobs.count = nb; this.blobs.instanceMatrix.needsUpdate = true;
-  },
-  syncCorpses(real) {
+    // 沉入地面的殭屍也寫入同一個 InstancedMesh 批次
     for (let k = this.corpses.length - 1; k >= 0; k--) {
-      const c = this.corpses[k], g = c.o.g; c.t += real;
-      g.position.y = -c.t * 1.4;
-      if (c.t > 0.9) { this.releaseZombie(c.o); this.corpses.splice(k, 1); }
+      const c = this.corpses[k]; c.t += real;
+      if (c.t > 0.9) { this.releaseZombie(c.o); this.corpses.splice(k, 1); continue; }
+      this.pushZombieInst(c.o, -c.t * 1.4);
     }
+    for (const type of TYPES) {
+      const B = this.zBatches[type], n = B.n;
+      B.body.count = n; B.leg.count = n * 2; B.armR.count = n; B.armL.count = n;
+      if (n > 0) {
+        B.body.instanceMatrix.needsUpdate = true; B.leg.instanceMatrix.needsUpdate = true;
+        B.armR.instanceMatrix.needsUpdate = true; B.armL.instanceMatrix.needsUpdate = true;
+      }
+    }
+    this.alertInst.count = na;
+    if (na > 0) { this.alertInst.instanceMatrix.needsUpdate = true; if (this.alertInst.instanceColor) this.alertInst.instanceColor.needsUpdate = true; }
+    this.blobs.count = nb; this.blobs.instanceMatrix.needsUpdate = true;
   },
   syncStructures(real, t) {
     for (let i = 0; i < N; i++) {
@@ -1244,7 +1326,6 @@ export const View = {
     const Pd = Game.player, t = performance.now() / 1000, [px, pz] = W2(Pd.x, Pd.y);
     this.syncPlayer(real, t, Pd, px, pz);
     this.syncZombies(dt, real, t);
-    this.syncCorpses(real);
     this.syncStructures(real, t);
     this.syncScraps(t);
     this.syncPartAndRadio(t);
