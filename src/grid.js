@@ -47,5 +47,24 @@ export const Grid = {
       if (!seen[i] && !low[i]) rock[i] = 1;   // 不翻牆到不了的空地封起來，確保殭屍都追得到你
       if (low[i]) this.lowHp[i] = CFG.BUILD.obstacle.hp;
     }
+    // 打通單格寬度的死路（把三面被廢墟／邊界包住的格子打開一個出口），變成可逃生的通道
+    for (let changed = true; changed;) {
+      changed = false;
+      for (let i = 0; i < N; i++) {
+        if (rock[i] || low[i]) continue;
+        const x = ix(i), y = iy(i);
+        let deg = 0, pick = -1, bestScore = -1;
+        for (const [dx, dy] of DIR4) {
+          const nx = x + dx, ny = y + dy;
+          if (!inB(nx, ny)) continue;
+          const ni = idx(nx, ny);
+          if (!rock[ni]) { deg++; continue; }
+          let openAdj = 0;
+          for (const [ax, ay] of DIR4) if (inB(nx + ax, ny + ay) && !rock[idx(nx + ax, ny + ay)]) openAdj++;
+          if (openAdj > bestScore) { bestScore = openAdj; pick = ni; }
+        }
+        if (deg <= 1 && pick >= 0) { rock[pick] = 0; changed = true; }
+      }
+    }
   },
 };

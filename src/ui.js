@@ -160,6 +160,8 @@ export const UI = {
     const b = this.el.builds && this.el.builds.querySelector(`.bld[data-b="${type}"]`);
     if (!b) return;
     b.classList.remove('deny'); void b.offsetWidth; b.classList.add('deny');
+    clearTimeout(b._denyT);
+    b._denyT = setTimeout(() => b.classList.remove('deny'), 300);
   },
 
   /* ---------- 結算 ---------- */

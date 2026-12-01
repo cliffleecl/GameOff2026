@@ -49,6 +49,21 @@ describe('地圖生成', () => {
     seedRandom(3); Grid.generate();
     expect(Grid.low.reduce((a, v) => a + v, 0)).toBeGreaterThan(5);
   });
+
+  for (const seed of [1, 2, 3, 42, 1234, 9999]) {
+    it(`種子 ${seed}：沒有單格寬度的死路（每格空地至少有 2 個非廢墟出口）`, () => {
+      seedRandom(seed); Grid.reset(); Grid.generate();
+      for (let i = 0; i < N; i++) {
+        if (Grid.rock[i] || Grid.low[i]) continue;
+        let deg = 0;
+        for (const [dx, dy] of DIR4) {
+          const x = ix(i) + dx, y = iy(i) + dy;
+          if (inB(x, y) && !Grid.rock[idx(x, y)]) deg++;
+        }
+        expect(deg, `格子 (${ix(i)},${iy(i)}) 是死路`).toBeGreaterThanOrEqual(2);
+      }
+    });
+  }
 });
 
 describe('翻越規則', () => {
