@@ -879,11 +879,11 @@ export const View = {
       while (this.lineAcc >= 1) {
         this.lineAcc--;
         const L = this.speedLines.find(q => q.t <= 0); if (!L) break;
-        const side = (Math.random() - 0.5) * 1.5, back = 0.2 + Math.random() * 0.9, len = 0.9 + Math.random() * 1.1;
-        L.t = L.life = 0.18 + Math.random() * 0.14;
-        L.x = px - dx * back - dz * side; L.y = 0.25 + Math.random() * 1.0; L.z = pz - dz * back + dx * side;
-        L.ry = -a; L.sx = len; L.sz = 0.06 + Math.random() * 0.05;
-        L.vx = -dx * 5; L.vz = -dz * 5;                         // 往後飄：跟角色往前跑加起來，線條快速掠過
+        const side = (Math.random() - 0.5) * 0.85, back = 0.15 + Math.random() * 0.55, len = 0.45 + Math.random() * 0.5;
+        L.t = L.life = 0.16 + Math.random() * 0.12;
+        L.x = px - dx * back - dz * side; L.y = 0.2 + Math.random() * 0.7; L.z = pz - dz * back + dx * side;
+        L.ry = -a; L.sx = len; L.sz = 0.028 + Math.random() * 0.025;
+        L.vx = -dx * 4.5; L.vz = -dz * 4.5;                     // 往後飄：跟角色往前跑加起來，線條快速掠過
       }
     } else this.lineAcc = 0;
     let n = 0;
@@ -892,7 +892,7 @@ export const View = {
       L.t -= real;
       if (L.t <= 0) continue;
       L.x += L.vx * real; L.z += L.vz * real;
-      const op = Math.max(0, Math.sin((L.t / L.life) * Math.PI)) * 0.95;
+      const op = Math.max(0, Math.sin((L.t / L.life) * Math.PI)) * 0.7;
       _q.setFromAxisAngle(_up, L.ry);
       _m4.compose(_v3.set(L.x, L.y, L.z), _q, _v3b.set(L.sx, 1, L.sz));
       this.speedMesh.setMatrixAt(n, _m4);
