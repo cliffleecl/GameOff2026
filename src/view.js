@@ -16,6 +16,10 @@ const phong = o => new THREE.MeshPhongMaterial(Object.assign({ shininess: 4, spe
 
 const MAX_BLOBS = 80;         // 腳下圓形陰影（殭屍用，一次畫完）的上限
 const MAX_Z_INST = 64;        // 每型殭屍的 InstancedMesh 上限（全場上限 50 隻＋餘裕）
+const MAX_OBS = 128;          // 障礙物 InstancedMesh 上限（一次放 3 格）
+const MAX_TRAP = 64;          // 陷阱 InstancedMesh 上限
+const MAX_BAIT = 32;          // 誘餌 InstancedMesh 上限
+const MAX_SCRAP = 32;         // 材料箱 InstancedMesh 上限
 const MAX_PARTS = 90;         // 粒子合批上限（InstancedMesh）
 const MAX_SPEED_LINES = 18;   // 速度線合批上限（InstancedMesh）
 const MAX_EMBERS = 10;        // 營火火星合批上限（InstancedMesh）
@@ -25,8 +29,9 @@ const MIST_COUNT = 34;        // 飄動霧團數量（合併為單一 InstancedM
 const _m4 = new THREE.Matrix4(), _mG = new THREE.Matrix4(), _mBody = new THREE.Matrix4(), _mTorso = new THREE.Matrix4(), _mPart = new THREE.Matrix4();
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _up = new THREE.Vector3(0, 1, 0);
 const _qAlert = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
+const _qRing = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+const _qTop = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.45);
 const _v3 = new THREE.Vector3(), _v3b = new THREE.Vector3(), _v3c = new THREE.Vector3(), _col = new THREE.Color();
-const _aliveScraps = new Set();
 
 /* =====================================================================
  * 表現層：Three.js
@@ -609,6 +614,26 @@ export const View = {
     this.blobs = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }), MAX_BLOBS);
     this.blobs.count = 0; this.blobs.frustumCulled = false; this.blobs.renderOrder = 1; this.scene.add(this.blobs);
     this.makeZombieBatches();
+    this.makePropBatches();
+  },
+  /** 道具（障礙／陷阱／誘餌）與材料箱（底座／浮動蓋／金圈）各合批成 InstancedMesh，不再隨場上數量增加 draw call */
+  makePropBatches() {
+    const mk = (geo, mat, cap, cast, recv) => {
+      const m = new THREE.InstancedMesh(geo, mat, cap);
+      m.count = 0; m.castShadow = cast; m.receiveShadow = recv; m.frustumCulled = false;
+      this.scene.add(m); return m;
+    };
+    this.sBatches = {
+      obstacle: mk(this.obsGeo, this.zMat, MAX_OBS, true, true),
+      trap:     mk(this.trapGeo, this.zMat, MAX_TRAP, false, true),
+      bait:     mk(this.baitGeo, this.zMat, MAX_BAIT, true, false),
+    };
+    this.scrapG = scrapGeo();
+    this.scBatches = {
+      base: mk(this.scrapG.base, this.zMat, MAX_SCRAP, true, true),
+      top:  mk(this.scrapG.top, this.zMat, MAX_SCRAP, true, false),
+      ring: mk(this.G.ring, this.M.goldRing, MAX_SCRAP, false, false),
+    };
   },
   /** 四型殭屍各建 4 個 InstancedMesh（軀幹、雙腿共用、右臂、左臂）＋1 個共用警示錐：不論 5 隻或 50 隻最多固定 17 次 draw call */
   makeZombieBatches() {
@@ -759,69 +784,38 @@ export const View = {
     this.ovTex.needsUpdate = true;
   },
   makeStructure(type) {
-    const g = new THREE.Group();
-    const o = { g, type };
-    if (type === 'obstacle') {           // 施工路障：玩家跨得過的高度；被拆時整個被壓扁
-      o.body = new THREE.Group(); g.add(o.body);
-      const m = new THREE.Mesh(this.obsGeo, this.zMat); m.castShadow = m.receiveShadow = true; o.body.add(m);
-    } else if (type === 'trap') {        // 捕獸夾
-      const m = new THREE.Mesh(this.trapGeo, this.zMat); m.receiveShadow = true; g.add(m);
-    } else {                             // 誘餌：合併好的單一幾何，不再每次丟都新建 5 個 Geometry
-      o.ball = new THREE.Group(); o.ball.position.y = 0.25; g.add(o.ball);
-      const m = new THREE.Mesh(this.baitGeo, this.zMat); m.castShadow = true; o.ball.add(m);
-    }
-    this.scene.add(g); return o;
+    return { type, born: 0, g: { rotation: { y: 0 } } };
   },
   acquireStructure(type) {
     const pool = this.sPools[type];
     const o = pool.length ? pool.pop() : this.makeStructure(type);
-    o.g.visible = true; o.g.scale.setScalar(1); o.g.rotation.set(0, 0, 0);
-    if (o.body) o.body.scale.set(1, 1, 1);
-    if (o.ball) { o.ball.position.set(0, 0.25, 0); o.ball.rotation.set(0, 0, 0); o.ball.scale.setScalar(1); }
+    o.born = 0; o.g.rotation.y = 0;
     return o;
   },
   releaseStructure(o) {
-    o.g.visible = false;
     this.sPools[o.type].push(o);
   },
-  makeScrap() {
-    if (!this.scrapG) this.scrapG = scrapGeo();
-    const g = new THREE.Group(), G = this.G, M = this.M;
-    const a = new THREE.Mesh(this.scrapG.base, this.zMat); a.castShadow = true; a.receiveShadow = true; g.add(a);
-    const b = new THREE.Mesh(this.scrapG.top, this.zMat); b.position.set(0.03, 0.36, 0.02); b.rotation.y = 0.45; b.castShadow = true; g.add(b);
-    const ring = new THREE.Mesh(G.ring, M.goldRing); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
-    this.scene.add(g); return { g, b, ring };
-  },
-  acquireScrap() {
-    const o = this.scPool.length ? this.scPool.pop() : this.makeScrap();
-    o.g.visible = true; o.b.position.set(0.03, 0.36, 0.02); o.ring.scale.setScalar(1);
-    return o;
-  },
-  releaseScrap(o) {
-    o.g.visible = false;
-    this.scPool.push(o);
-  },
-  /** 啟動時預熱物件池：先建好各型殭屍、道具與材料箱放進池中，避免遊戲中途初次生成造成掉幀 */
+  /** 啟動時預熱物件池：先建好殭屍與道具的動畫狀態物件放進池中（3D 模型皆已合批成 InstancedMesh） */
   prewarmPools() {
     const zWarm = { rusher: 10, tracker: 7, breaker: 6, runner: 7 };
     for (const type of TYPES) {
       const stub = { type, def: CFG.ZOMBIE[type] };
       for (let k = 0; k < zWarm[type]; k++) this.releaseZombie(this.makeZombie(stub));
     }
-    const sWarm = { obstacle: 12, trap: 8, bait: 4 };
+    const sWarm = { obstacle: 18, trap: 10, bait: 4 };
     for (const [type, n] of Object.entries(sWarm)) {
       for (let k = 0; k < n; k++) this.releaseStructure(this.makeStructure(type));
     }
-    for (let k = 0; k < CFG.SCRAP.count; k++) this.releaseScrap(this.makeScrap());
   },
-  /** 重開一局時把所有場上動態實體放回物件池，不再從場景拔除重建 */
+  /** 重開一局時把所有場上動態實體放回物件池並清空 InstancedMesh 計數 */
   clearEntities() {
     for (const o of this.zMap.values()) this.releaseZombie(o);
     for (const c of this.corpses) this.releaseZombie(c.o);
     for (const o of this.sMap.values()) this.releaseStructure(o);
-    for (const o of this.scMap.values()) this.releaseScrap(o);
     this.zMap.clear(); this.sMap.clear(); this.scMap.clear(); this.corpses.length = 0;
     if (this.zBatches) for (const type of TYPES) { const B = this.zBatches[type]; B.body.count = B.leg.count = B.armR.count = B.armL.count = 0; }
+    if (this.sBatches) this.sBatches.obstacle.count = this.sBatches.trap.count = this.sBatches.bait.count = 0;
+    if (this.scBatches) this.scBatches.base.count = this.scBatches.top.count = this.scBatches.ring.count = 0;
     if (this.alertInst) this.alertInst.count = 0;
     if (this.blobs) this.blobs.count = 0;
     for (const p of this.parts) p.t = 0;
@@ -833,7 +827,7 @@ export const View = {
   poolStats() {
     const zIdle = TYPES.reduce((a, k) => a + this.zPools[k].length, 0);
     const sIdle = this.sPools.obstacle.length + this.sPools.trap.length + this.sPools.bait.length;
-    return `Z:${this.zMap.size}/${zIdle} S:${this.sMap.size}/${sIdle} C:${this.scMap.size}/${this.scPool.length}`;
+    return `Z:${this.zMap.size}/${zIdle} S:${this.sMap.size}/${sIdle}`;
   },
   burst(x, y, mat, n, up) {
     const col = typeof mat === 'number' ? mat : mat.color.getHex(), [wx, wz] = W2(x, y);
@@ -1192,39 +1186,69 @@ export const View = {
     this.blobs.count = nb; this.blobs.instanceMatrix.needsUpdate = true;
   },
   syncStructures(real, t) {
+    let no = 0, nt = 0, nb = 0;
+    const SB = this.sBatches;
     for (let i = 0; i < N; i++) {
       const s = Grid.cells[i]; let o = this.sMap.get(i);
       if (o && (!s || o.type !== s.type)) { this.releaseStructure(o); this.sMap.delete(i); o = null; }
       if (!s) continue;
-      if (!o) { o = this.acquireStructure(s.type); const [wx, wz] = W2(ix(i) + 0.5, iy(i) + 0.5); o.g.position.set(wx, 0, wz); if (s.face !== undefined) o.g.rotation.y = yawOf(s.face); o.born = t; this.sMap.set(i, o); }
-      const pop = Math.min(1, (t - o.born) / 0.18); o.g.scale.setScalar(0.4 + 0.6 * pop + Math.sin(pop * Math.PI) * 0.15);
-      if (o.body) { const k = s.hp / CFG.BUILD.obstacle.hp; o.body.scale.y = 0.45 + 0.55 * k; }
-      if (o.ball) {
+      if (!o) { o = this.acquireStructure(s.type); o.g.rotation.y = s.face !== undefined ? yawOf(s.face) : 0; o.born = t; this.sMap.set(i, o); }
+      const pop = Math.min(1, (t - o.born) / 0.18), psc = 0.4 + 0.6 * pop + Math.sin(pop * Math.PI) * 0.15;
+      const [tx, tz] = W2(ix(i) + 0.5, iy(i) + 0.5);
+      if (s.type === 'obstacle') {
+        if (no >= MAX_OBS) continue;
+        const ky = 0.45 + 0.55 * (s.hp / CFG.BUILD.obstacle.hp);   // 被拆時壓扁
+        _q.setFromAxisAngle(_up, o.g.rotation.y);
+        _m4.compose(_v3.set(tx, 0, tz), _q, _v3b.set(psc, psc * ky, psc));
+        SB.obstacle.setMatrixAt(no++, _m4);
+      } else if (s.type === 'trap') {
+        if (nt >= MAX_TRAP) continue;
+        let sx = psc, sy = psc * (0.35 + 0.65 * s.uses / CFG.BUILD.trap.uses), sz = psc;   // 尖刺隨使用次數磨平
+        if (s.flash > 0) { s.flash -= real; const k = 1 + 0.35 * Math.abs(Math.sin(t * 18)); sx *= k; sz *= k; }   // 被殭屍識破：閃一下
+        _q.identity();
+        _m4.compose(_v3.set(tx, 0, tz), _q, _v3b.set(sx, sy, sz));
+        SB.trap.setMatrixAt(nt++, _m4);
+      } else {
+        if (nb >= MAX_BAIT) continue;
         const k = s.from ? (Game.time - s.t0) / 0.35 : 1;
+        let px = tx, py = 0.2 * psc, pz = tz, sc = psc;
         if (k < 1) {                                          // 丟出去的拋物線
-          const [fx, fz] = W2(s.from.x, s.from.y), [tx, tz] = W2(ix(i) + 0.5, iy(i) + 0.5);
-          o.g.position.set(fx + (tx - fx) * k, 0, fz + (tz - fz) * k); o.ball.position.y = 0.25 + Math.sin(k * Math.PI) * 1.3; o.ball.rotation.z = k * 6;
+          const [fx, fz] = W2(s.from.x, s.from.y);
+          px = fx + (tx - fx) * k; pz = fz + (tz - fz) * k; py = (0.25 + Math.sin(k * Math.PI) * 1.3) * psc;
+          _e.set(0, 0, k * 6); _q.setFromEuler(_e);
         } else {
-          const [tx, tz] = W2(ix(i) + 0.5, iy(i) + 0.5); o.g.position.set(tx, 0, tz);
-          o.ball.position.y = 0.2; o.ball.rotation.z = 0; o.ball.rotation.y = i;
-          o.ball.scale.setScalar(s.life < 3 ? 0.5 + 0.5 * s.life / 3 : 1);   // 快過期時縮小
+          _e.set(0, i, 0); _q.setFromEuler(_e);
+          sc = psc * (s.life < 3 ? 0.5 + 0.5 * s.life / 3 : 1);   // 快過期時縮小
         }
-      }
-      if (s.type === 'trap') {
-        o.g.scale.y *= 0.35 + 0.65 * s.uses / CFG.BUILD.trap.uses;   // 尖刺隨使用次數磨平
-        if (s.flash > 0) { s.flash -= real; const k = 1 + 0.35 * Math.abs(Math.sin(t * 18)); o.g.scale.x *= k; o.g.scale.z *= k; }   // 被殭屍識破：閃一下
+        _m4.compose(_v3.set(px, py, pz), _q, _v3b.set(sc, sc, sc));
+        SB.bait.setMatrixAt(nb++, _m4);
       }
     }
+    SB.obstacle.count = no; if (no > 0) SB.obstacle.instanceMatrix.needsUpdate = true;
+    SB.trap.count = nt;     if (nt > 0) SB.trap.instanceMatrix.needsUpdate = true;
+    SB.bait.count = nb;     if (nb > 0) SB.bait.instanceMatrix.needsUpdate = true;
   },
   syncScraps(t) {
-    _aliveScraps.clear();
+    const SC = this.scBatches; let n = 0;
     for (const s of Game.scraps) {
-      _aliveScraps.add(s.id);
-      let o = this.scMap.get(s.id);
-      if (!o) { o = this.acquireScrap(); const [wx, wz] = W2(s.x, s.y); o.g.position.set(wx, 0, wz); this.scMap.set(s.id, o); }
-      o.b.position.y = 0.4 + Math.sin(t * 3 + s.id) * 0.05; o.ring.scale.setScalar(1 + Math.sin(t * 4 + s.id) * 0.1);
+      if (n >= MAX_SCRAP) break;
+      const [wx, wz] = W2(s.x, s.y);
+      _m4.makeTranslation(wx, 0, wz);
+      SC.base.setMatrixAt(n, _m4);
+      const by = 0.4 + Math.sin(t * 3 + s.id) * 0.05;
+      _m4.compose(_v3.set(wx + 0.03, by, wz + 0.02), _qTop, _v3b.set(1, 1, 1));
+      SC.top.setMatrixAt(n, _m4);
+      const rs = 1 + Math.sin(t * 4 + s.id) * 0.1;
+      _m4.compose(_v3.set(wx, 0.03, wz), _qRing, _v3b.set(rs, rs, rs));
+      SC.ring.setMatrixAt(n, _m4);
+      n++;
     }
-    for (const [id, o] of this.scMap) if (!_aliveScraps.has(id)) { this.releaseScrap(o); this.scMap.delete(id); }
+    SC.base.count = SC.top.count = SC.ring.count = n;
+    if (n > 0) {
+      SC.base.instanceMatrix.needsUpdate = true;
+      SC.top.instanceMatrix.needsUpdate = true;
+      SC.ring.instanceMatrix.needsUpdate = true;
+    }
   },
   syncPartAndRadio(t) {
     // 零件
