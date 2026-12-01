@@ -6,6 +6,7 @@ export const Grid = {
   cells: new Array(N).fill(null), rock: new Uint8Array(N),
   low: new Uint8Array(N),           // 場景裡的矮牆：你和跑酷殭屍跨得過，拆除型也能砸爆
   lowHp: new Float32Array(N),
+  lowPair: new Int32Array(N).fill(-1),   // 2×1 廢棄轎車的配對格索引（-1 代表單格矮牆）
   reset() { this.cells.fill(null); },
   isObstacle(i) { const c = this.cells[i]; return !!c && c.type === 'obstacle'; },
   /** vault = 這個實體能不能跨越障礙（玩家、跑酷殭屍） */
@@ -16,10 +17,15 @@ export const Grid = {
   free(i) { return !this.rock[i] && !this.low[i] && !this.cells[i]; },
   place(i, type) { const d = CFG.BUILD[type]; this.cells[i] = { type, hp: d.hp || 0, uses: d.uses || 0, life: d.life || 0 }; },
   remove(i) { this.cells[i] = null; },
-  breakLow(i) { this.low[i] = 0; this.lowHp[i] = 0; },
+  breakLow(i) {
+    this.low[i] = 0; this.lowHp[i] = 0;
+    const p = this.lowPair[i];
+    if (p >= 0) { this.lowPair[i] = -1; this.lowPair[p] = -1; this.low[p] = 0; this.lowHp[p] = 0; return p; }
+    return -1;
+  },
   count(type) { let n = 0; for (const c of this.cells) if (c && (!type || c.type === type)) n++; return n; },
   generate() {
-    const M = CFG.MAP, rock = this.rock, low = this.low; rock.fill(0); low.fill(0); this.lowHp.fill(0);
+    const M = CFG.MAP, rock = this.rock, low = this.low; rock.fill(0); low.fill(0); this.lowHp.fill(0); this.lowPair.fill(-1);
     const nearRadio = (x, y) => Math.hypot(x + 0.5 - RADIO.x, y + 0.5 - RADIO.y) < M.clearRadius;
     for (let k = 0; k < M.blobs; k++) {
       let x = Math.random() * C | 0, y = Math.random() * R | 0;
