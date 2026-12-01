@@ -187,25 +187,25 @@ export const Sound = {
   },
 
   /** 每幀更新：BGM 狀態交叉淡入淡出、角色腳步聲 */
-  tick(real, { phase, spotted, evac, moving, boost, vaulting }) {
+  tick(real, { phase, spotted, evac, moving, boost, vaulting, paused = false }) {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
     const isEvac = phase === 'play' && (evac === 'active' || evac === 'pickup');
     const trMain = this.bgm.tracks.main, trEvac = this.bgm.tracks.evac;
-    // BGM 音量：標題／潛行偏低，開始追逐拉高，30 秒撤離切到 Escape.mp3，結算淡低
+    // BGM 音量：標題／潛行／暫停偏低，開始追逐拉高，30 秒撤離切到 Escape.mp3，結算淡低
     if (trMain || trEvac) {
-      const wantEvac = isEvac && !!trEvac;
-      const mainVol = wantEvac ? 0 : phase === 'over' ? 0.14 : phase === 'title' ? 0.24 : spotted ? 0.36 : 0.28;
-      const evacVol = wantEvac ? 0.42 : 0;
-      if (trMain) trMain.gain.gain.setTargetAtTime(mainVol, t, 0.45);
+      const wantEvac = isEvac && !!trEvac && !paused;
+      const mainVol = paused ? 0.14 : wantEvac ? 0 : phase === 'over' ? 0.14 : phase === 'title' ? 0.24 : spotted ? 0.36 : 0.28;
+      const evacVol = paused && isEvac ? 0.16 : wantEvac ? 0.42 : 0;
+      if (trMain) trMain.gain.gain.setTargetAtTime(paused && isEvac ? 0 : mainVol, t, 0.35);
       if (trEvac) trEvac.gain.gain.setTargetAtTime(evacVol, t, 0.35);
       if (this.amb) this.amb.wg.gain.setTargetAtTime(0.008, t, 0.6);   // BGM 進來後把環境風壓到極低
     } else if (this.amb) {
-      const tense = phase === 'play' ? (isEvac ? 1 : spotted ? 0.65 : 0.2) : 0.15;
+      const tense = phase === 'play' && !paused ? (isEvac ? 1 : spotted ? 0.65 : 0.2) : 0.15;
       this.amb.wf.frequency.setTargetAtTime(220 + tense * 220, t, 0.4);
       this.amb.wg.gain.setTargetAtTime(0.032 + tense * 0.02, t, 0.4);
     }
-    if (phase !== 'play') return;
+    if (phase !== 'play' || paused) return;
 
     // 跑步腳步聲（翻越在空中不發聲）
     if (moving && !vaulting) {
@@ -225,6 +225,13 @@ export const Sound = {
   click() {
     if (!this.ready('click', 0.04)) return;
     this.tone('triangle', 520, 340, 0.045, 0.12);
+  },
+
+  deny() {
+    if (!this.ready('deny', 0.12)) return;
+    // 放不出道具：低調悶叩兩下，不靠文字也聽得出沒成功
+    this.tone('triangle', 170, 120, 0.06, 0.15);
+    this.tone('triangle', 145, 95, 0.075, 0.14, { delay: 0.055 });
   },
 
   vault(isPlayer) {

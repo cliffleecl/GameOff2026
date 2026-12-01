@@ -68,4 +68,18 @@ describe('翻越規則', () => {
     expect(Grid.blocks(idx(2, 1), false)).toBe(false);
     expect(Grid.count('trap')).toBe(1);
   });
+
+  it('2×1 廢棄轎車配對矮牆：打爆任一格時連動清除另一格', () => {
+    Grid.rock.fill(0); Grid.low.fill(0); Grid.lowPair.fill(-1); Grid.reset();
+    const a = idx(6, 6), b = idx(7, 6);
+    Grid.low[a] = Grid.low[b] = 1;
+    Grid.lowHp[a] = Grid.lowHp[b] = 60;
+    Grid.lowPair[a] = b; Grid.lowPair[b] = a;
+    const paired = Grid.breakLow(a);
+    expect(paired).toBe(b);
+    expect(Grid.low[a]).toBe(0);
+    expect(Grid.low[b]).toBe(0);
+    expect(Grid.lowPair[a]).toBe(-1);
+    expect(Grid.lowPair[b]).toBe(-1);
+  });
 });

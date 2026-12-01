@@ -29,6 +29,7 @@ export const InputDOM = {
     };
     cv.addEventListener('pointerdown', e => {
       e.preventDefault();
+      if (UI.paused || UI.screen) return;
       if (touch) {
         if (this.stickId !== undefined || e.clientX > window.innerWidth * 0.55) return;   // 右半邊不當搖桿
         this.stickId = e.pointerId; this.sx = e.clientX; this.sy = e.clientY;
@@ -38,6 +39,7 @@ export const InputDOM = {
       this.down = true; this.lastT = performance.now(); go(e.clientX, e.clientY);
     });
     cv.addEventListener('pointermove', e => {
+      if (UI.paused || UI.screen) return;
       if (touch) { if (e.pointerId === this.stickId) setStick(e.clientX, e.clientY); return; }
       if (!this.down) return;
       const now = performance.now(); if (now - this.lastT < 110) return;
@@ -65,8 +67,13 @@ export const InputDOM = {
         e.preventDefault();
         return;
       }
+      // 暫停選單：Esc／Enter／空白鍵繼續遊戲
+      if (UI.screen === 'pause') {
+        if (['Escape', 'Enter', 'Space'].includes(e.code)) { UI.resume(); e.preventDefault(); }
+        return;
+      }
       if (map[e.code]) { this.keys[e.code] = true; upd(); e.preventDefault(); return; }
-      // 選單畫面：Enter／空白鍵＝主要按鈕，Esc＝返回
+      // 選單畫面：Enter／空白鍵＝主要按鈕
       if (UI.screen) {
         const ok = e.code === 'Enter' || e.code === 'Space';
         if (UI.screen === 'title' && ok) UI.start();
@@ -74,12 +81,12 @@ export const InputDOM = {
         if (ok) e.preventDefault();
         return;
       }
-      // 遊戲中：1 2 3 道具；F 速度、H 記憶圖、R 連按兩次重新開始（畫面上沒有按鈕，只有快捷鍵）
+      // 遊戲中：Esc 暫停；1 2 3 道具；F 速度、H 記憶圖
+      if (e.code === 'Escape') { this.keys = {}; upd(); UI.pause(); e.preventDefault(); return; }
       const b = { Digit1: 'obstacle', Digit2: 'trap', Digit3: 'bait' }[e.code];
       if (b) { Game.drop(b); UI.sync(); }
       else if (e.code === 'KeyF') UI.cycleSpeed();
       else if (e.code === 'KeyH') UI.toggleMem();
-      else if (e.code === 'KeyR') UI.pressReset();
     });
     window.addEventListener('keyup', e => { if (map[e.code]) { this.keys[e.code] = false; upd(); } });
     window.addEventListener('blur', () => { this.keys = {}; upd(); });

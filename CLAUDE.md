@@ -28,7 +28,7 @@ H5 遊戲（Game Jam 主題「Shift」）：跑酷逃生 × 會進化的殭屍�
 ```bash
 npm install
 npm run dev        # Vite 開發伺服器（--host，手機可用同網段連進來）
-npm run sim        # 模擬玩家 30 局；-- --runs 100 指定局數；-- --nobuild 不用道具的對照組
+npm run sim        # 冒煙模擬 30 局；-- --shift 驗證四種單一打法換陣；-- --runs 50 指定局數；-- --nobuild 不用道具對照組
 npm run build      # 輸出到 dist/
 npm run preview    # 預覽 dist/
 npm run zip        # build + 壓成 brain-shift-itch.zip

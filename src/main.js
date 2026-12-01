@@ -14,12 +14,14 @@ function boot() {
   let last = performance.now();
   (function frame(now) {
     const real = Math.min(0.05, (now - last) / 1000); last = now;   // 限制 dt，切回分頁時不會暴衝
-    let dt = real;
-    if (Game.hitstop > 0) { Game.hitstop -= real; dt = 0; }          // 打擊停頓
-    else if (Game.slowT > 0) { Game.slowT -= real; dt *= 0.3; }      // 慢動作
-    for (let k = 0; k < UI.speed && dt > 0; k++) Game.update(dt);    // 加速 = 多跑幾次相同步長
+    let dt = UI.paused ? 0 : real;
+    if (dt > 0) {
+      if (Game.hitstop > 0) { Game.hitstop -= real; dt = 0; }        // 打擊停頓
+      else if (Game.slowT > 0) { Game.slowT -= real; dt *= 0.3; }    // 慢動作
+      for (let k = 0; k < UI.speed && dt > 0; k++) Game.update(dt);  // 加速 = 多跑幾次相同步長
+    }
     View.sync(dt * UI.speed, real);
-    UI.tick(real);
+    UI.tick(UI.paused ? 0 : real);
     requestAnimationFrame(frame);
   })(last);
 }

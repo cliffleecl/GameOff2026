@@ -1,6 +1,7 @@
 /* 放道具：障礙放前方一道 3 格、陷阱放腳下、誘餌往前丟（DESIGN.md 第 4 節）。 */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { CFG, N, idx, ix, iy, cellOf } from '../../src/config.js';
+import { FX } from '../../src/fx.js';
 import { Grid } from '../../src/grid.js';
 import { Game, gameTimers } from '../../src/game.js';
 import { seedRandom, restoreRandom } from '../helpers/seed.js';
@@ -116,9 +117,15 @@ describe('統一價格、材料上限、路障方向、統計', () => {
     expect(cs.length).toBe(3);
     for (const c of cs) expect(Grid.cells[c].face).toBeCloseTo(Math.PI / 2);
   });
-  it('成功放置才算「使用道具」', () => {
-    Game.drop('trap'); Game.materials = 0; Game.drop('trap');
-    expect(Game.stats.items).toBe(1);
+  it('成功放置才算「使用道具」；失敗時觸發 FX.deny', () => {
+    const denied = [];
+    const orig = FX.deny;
+    FX.deny = ty => denied.push(ty);
+    try {
+      Game.drop('trap'); Game.materials = 0; Game.drop('trap');
+      expect(Game.stats.items).toBe(1);
+      expect(denied).toEqual(['trap']);
+    } finally { FX.deny = orig; }
   });
 });
 

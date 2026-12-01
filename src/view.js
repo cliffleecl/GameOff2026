@@ -328,6 +328,7 @@ export const View = {
     const regLow = (mesh, list) => mesh && list.forEach((o, k) => {
       const ref = { mesh, k, pos: o.pos, rot: o.rot, scale: o.scale, cells: o.cells };
       for (const c of o.cells) this.lowRefs.set(c, ref);
+      if (o.cells.length === 2) { Grid.lowPair[o.cells[0]] = o.cells[1]; Grid.lowPair[o.cells[1]] = o.cells[0]; }
     });
     regLow(inst(E.car, cars, true), cars);
     regLow(inst(E.sand, sand, true), sand);
@@ -756,6 +757,7 @@ export const View = {
     FX.vault = e => { if (Feel.hitfx) this.dustPuff(e.x, e.y, 4); Sound.vault(e === Game.player); }; // 起跳：腳下揚起一點塵土
     FX.boost = e => { if (Feel.hitfx) this.dustPuff(e.x, e.y, 9); this.lineKick = 1; Sound.boost(); }; // 落地：一圈塵土＋速度線開始
     FX.place = type => Sound.place(type);
+    FX.deny = type => { Sound.deny(); UI.denyItem(type); };
     FX.trap = () => Sound.trap();
     FX.bait = () => Sound.bait();
     FX.hurt = () => {
@@ -780,7 +782,7 @@ export const View = {
       if (type === 'low') this.hideLow(i);
       Sound.broke();
     };
-    FX.evac = k => { UI.alarm(tr(k === 'start' ? 'evac.start' : 'evac.pickup')); if (Feel.shake) this.shake = 0.3; Sound.evac(k); };
+    FX.evac = k => { UI.alarm(tr(k === 'start' ? 'evac.start' : 'evac.pickup')); if (k === 'start') UI.flashMat(); if (Feel.shake) this.shake = 0.3; Sound.evac(k); };
     FX.msg = (m, dur) => UI.msg(m, dur);
     // 結束：贏了先看直升機把你載走，輸了停一下再出結算
     FX.over = win => {
@@ -871,7 +873,7 @@ export const View = {
     const S = CFG.PLAYER, sk = Pd.shoveT > 0 ? 1 - Pd.shoveT / S.shoveTime : 1;
     // 跑步擺手擺腳；推開時雙手往前推；翻越時收腿
     const spd = Math.hypot(Pd.vx, Pd.vy);
-    Sound.tick(real, { phase: Game.phase, spotted: Game.spotted, evac: Game.evac, moving: spd > 0.5 && !this.boarded, boost: Pd.boostT > 0, vaulting: Pd.vaulting });
+    Sound.tick(real, { phase: Game.phase, spotted: Game.spotted, evac: Game.evac, moving: spd > 0.5 && !this.boarded, boost: Pd.boostT > 0, vaulting: Pd.vaulting, paused: UI.paused });
     P.runPh += real * (4 + spd * 4);
     const sw = Math.min(1, spd / 2) * Math.sin(P.runPh) * 0.9;
     P.legL.rotation.x = Pd.vaulting ? -1.1 : sw; P.legR.rotation.x = Pd.vaulting ? -0.4 : -sw;

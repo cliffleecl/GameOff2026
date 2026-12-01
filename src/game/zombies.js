@@ -18,11 +18,11 @@ Object.assign(Game, {
       let c = 1 + hash01(i, z.seed) * 0.6;
       const cell = Grid.cells[i];
       if (Game.knowsTrap(z) && cell && cell.type === 'trap') c += 8;          // 認得陷阱：任何陷阱都繞開
-      if (Grid.low[i]) { if (t === 'runner') c += z.def.vaultCost; else if (t === 'breaker') c += z.def.wallCost; else return Infinity; }   // 矮牆：跑酷可翻、拆除可砸爆
+      if (Grid.low[i]) { if (t === 'runner') c += z.def.vaultCost; else if (t === 'breaker') c = 1 + z.def.wallCost; else return Infinity; }   // 矮牆：跑酷可翻、拆除優先直接砸爆
       else if (Grid.isObstacle(i)) {
-        if (t === 'breaker') c += z.def.wallCost;
+        if (t === 'breaker') c = 1 + z.def.wallCost;
         else if (t === 'runner') c += z.def.vaultCost;
-        else return Infinity;                                           // 盲衝、繞路：過不去
+        else return Infinity;                                           // 盲衝、追蹤：過不去
       }
       return c;
     };
@@ -257,8 +257,9 @@ Object.assign(Game, {
   },
   destroyLow(i) {
     if (!Grid.low[i]) return;
-    Grid.breakLow(i);
+    const paired = Grid.breakLow(i);
     FX.broke(i, 'low');
+    if (paired >= 0) FX.broke(paired, 'low');
     for (const z of this.zombies) z.repath = 0;
   },
   despawn(z) { z.dead = true; const i = this.zombies.indexOf(z); if (i >= 0) this.zombies.splice(i, 1); FX.despawn(z); },
