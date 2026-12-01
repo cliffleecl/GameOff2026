@@ -69,7 +69,7 @@ export const View = {
     const grd = gg.createRadialGradient(32, 32, 0, 32, 32, 32); grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.4, 'rgba(255,255,255,.35)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
     gg.fillStyle = grd; gg.fillRect(0, 0, 64, 64);
     this.glowTex = new THREE.CanvasTexture(gc);
-    this.makeShared(); this.makeArena(); this.makePlayer(); this.makePools(); this.makeSpeedLines(); this.makeOverlay(); this.makeRadio(); this.makeHeli();
+    this.makeShared(); this.makeArena(); this.makePlayer(); this.makePools(); this.makeSpeedLines(); this.makeOverlay(); this.makeRadio(); this.makeHeli(); this.prewarmPools();
     // 霧團貼圖：柔邊圓形，全部 34 團合併成單一 InstancedMesh（34 draw call → 1）
     const fc = document.createElement('canvas'); fc.width = fc.height = 64; const fg = fc.getContext('2d');
     const gr = fg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(175,198,235,0.9)'); gr.addColorStop(1, 'rgba(175,198,235,0)');
@@ -743,6 +743,19 @@ export const View = {
   releaseScrap(o) {
     o.g.visible = false;
     this.scPool.push(o);
+  },
+  /** 啟動時預熱物件池：先建好各型殭屍、道具與材料箱放進池中，避免遊戲中途初次生成造成掉幀 */
+  prewarmPools() {
+    const zWarm = { rusher: 16, tracker: 14, breaker: 12, runner: 14 };
+    for (const type of TYPES) {
+      const stub = { type, def: CFG.ZOMBIE[type] };
+      for (let k = 0; k < zWarm[type]; k++) this.releaseZombie(this.makeZombie(stub));
+    }
+    const sWarm = { obstacle: 12, trap: 8, bait: 4 };
+    for (const [type, n] of Object.entries(sWarm)) {
+      for (let k = 0; k < n; k++) this.releaseStructure(this.makeStructure(type));
+    }
+    for (let k = 0; k < CFG.SCRAP.count; k++) this.releaseScrap(this.makeScrap());
   },
   /** 重開一局時把所有場上動態實體放回物件池，不再從場景拔除重建 */
   clearEntities() {

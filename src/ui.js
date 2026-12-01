@@ -9,6 +9,7 @@ import { I18N, LANGS, t, guessLang } from './i18n.js';
 import { ICONS } from './icons.js';
 import { buildHowto, HOWTO_PAGES } from './howto.js';
 import { Sound } from './audio.js';
+import { Stats } from './stats.js';
 
 const LS_LANG = 'bs-lang';
 const store = {   // localStorage 可能被擋（無痕、iframe），讀寫都包起來
@@ -112,7 +113,7 @@ export const UI = {
   /** 從標題進場：鏡頭從標題鏡位滑到遊玩鏡位；「再玩一次」直接切過去 */
   start() { const fromTitle = this.screen === 'title'; Sound.restartBgm(); this.show(null); Game.begin(); if (fromTitle) View.startIntro(); else View.camSnap = true; },
   restart(play) {
-    View.clearEntities(); gameTimers.length = 0;
+    View.clearEntities(); Stats.resetPeaks(); gameTimers.length = 0;
     Game.reset(); View.buildRocks(); View.drawOverlay(); View.resetEvac && View.resetEvac(); this.hideReport();
     this.lastParts = -1; this.lastMat = -1;
     if (play) this.start(); else this.show('title');
