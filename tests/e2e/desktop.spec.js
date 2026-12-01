@@ -183,7 +183,7 @@ test('撤離：直升機降落 → 上機 → 飛走 → 勝利結算', async ({
   await expect(page.locator('#resTitle')).toHaveText('救援到了', { timeout: 20000 });
 });
 
-test('快捷鍵：F 速度、H 記憶圖、R 連按兩次才重開', async ({ page }) => {
+test('快捷鍵與暫停選單：F 速度、H 記憶圖、R 不重開；Esc／暫停鈕開選單可靜音與重新開始', async ({ page }) => {
   await boot(page);
   await start(page);
   await page.keyboard.press('KeyF');
@@ -191,14 +191,18 @@ test('快捷鍵：F 速度、H 記憶圖、R 連按兩次才重開', async ({ pa
   await page.keyboard.press('KeyH');
   expect(await page.evaluate(() => BS.UI.mem)).toBe(true);
   await page.keyboard.press('Digit2');
-  // 第二下要在 2.5 秒（真實時間）內按，機器忙的時候兩次按鍵可能隔太久，所以在頁面裡連按
-  const r = await page.evaluate(() => {
-    const press = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR' }));
-    press(); const afterFirst = BS.Grid.count('trap');
-    press(); return { afterFirst, traps: BS.Grid.count('trap') };
-  });
-  expect(r.afterFirst).toBe(1);   // 按一次不會重開
-  expect(r.traps).toBe(0);
+  expect(await page.evaluate(() => BS.Grid.count('trap'))).toBe(1);
+  // 移除 R 重開快捷鍵：連按兩次 R 不會重開
+  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyR');
+  expect(await page.evaluate(() => BS.Grid.count('trap'))).toBe(1);
+  // 按暫停鈕打開暫停選單，靜音開關在選單內，按重新開始會重置
+  await page.locator('#btnPause').click();
+  await expect(page.locator('#pause')).toBeVisible();
+  await expect(page.locator('#btnMute')).toBeVisible();
+  await page.locator('#btnPauseRestart').click();
+  await expect(page.locator('#pause')).toBeHidden();
+  expect(await page.evaluate(() => BS.Grid.count('trap'))).toBe(0);
 });
 
 test('屍群進化：隱藏左邊詳細面板，只用上方提示哪一種殭屍變多，時間到消失', async ({ page }) => {

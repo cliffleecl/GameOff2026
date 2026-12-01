@@ -24,7 +24,7 @@ Object.assign(Game, {
   drop(type) {
     if (this.phase !== 'play') return false;
     const d = CFG.BUILD[type], P = this.player, cost = this.costOf(type);
-    if (this.materials < cost) { FX.msg(t('msg.noMat')); return false; }
+    if (this.materials < cost) { FX.msg(t('msg.noMat')); FX.deny(type); return false; }
     const pc = cellOf(P.x, P.y), px = ix(pc), py = iy(pc);
     // 位置固定：障礙放「正前方」（衝過去翻越、落地加速，追兵被擋在後面）；陷阱、誘餌放「腳下」
     const k0 = ((Math.round(P.face / (Math.PI / 4)) % 8) + 8) % 8 + (type === 'obstacle' ? 0 : 4);
@@ -35,7 +35,7 @@ Object.assign(Game, {
     // 誘餌：往前方丟出去（高的廢墟會擋住，矮牆、障礙丟得過去）
     if (type === 'bait') {
       const tc = this.throwTarget();
-      if (tc < 0) { FX.msg(t('msg.noThrow')); return false; }
+      if (tc < 0) { FX.msg(t('msg.noThrow')); FX.deny(type); return false; }
       Grid.place(tc, 'bait'); const b = Grid.cells[tc]; b.from = { x: P.x, y: P.y }; b.t0 = this.time;
       this.materials -= cost; this.stats.items++;
       FX.place('bait');
@@ -53,7 +53,7 @@ Object.assign(Game, {
       }
       if (c0 >= 0) break;
     }
-    if (c0 < 0) { FX.msg(t('msg.noSpace')); return false; }
+    if (c0 < 0) { FX.msg(t('msg.noSpace')); FX.deny(type); return false; }
     const placed = [c0];
     Grid.place(c0, type); this.materials -= cost; this.stats.items++;
     if (type === 'obstacle') this.period.placed++;

@@ -1,5 +1,6 @@
 /* DOM 介面：標題畫面、如何遊玩、HUD、訊息、進化報告、小地圖、指引箭頭、血條＋材料條、結算、語言切換。 */
 import { CFG, C, R, N, ix, iy, clamp, RADIO, HELIPAD, TYPES } from './config.js';
+import { Input } from './fx.js';
 import { Grid } from './grid.js';
 import { Memory } from './memory.js';
 import { Game, gameTimers } from './game.js';
@@ -19,12 +20,14 @@ const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 
 /* ============================== UI ============================== */
 export const UI = {
-  speed: 1, mem: false, el: {}, tickT: 0, resetArm: 0, mmT: 0, hordeDir: 0, hordeFlash: 0, reportT: 0, lastParts: -1, lastMat: -1,
+  speed: 1, mem: false, el: {}, tickT: 0, mmT: 0, hordeDir: 0, hordeFlash: 0, reportT: 0, lastParts: -1, lastMat: -1,
+  get paused() { return this.screen === 'pause'; },
   init() {
     const $ = id => document.getElementById(id);
     for (const id of ['pbar', 'pfill', 'mfill', 'mseg', 'vTime', 'ticker', 'report', 'rTitle', 'rBody', 'builds', 'minimap', 'arPart', 'arRadio',
-                      'evac', 'brainFill', 'brainStat', 'sParts', 'title', 'howto', 'result', 'btnStart', 'btnHow', 'btnLang', 'btnHowBack',
-                      'btnAgain', 'btnMenu', 'btnMute', 'resTitle', 'resTag', 'resStats', 'resComp', 'hwPages', 'hwTabs', 'hwDots', 'hwPrev', 'hwNext']) this.el[id] = $(id);
+                      'evac', 'brainFill', 'brainStat', 'sParts', 'title', 'howto', 'pause', 'result', 'btnStart', 'btnHow', 'btnLang', 'btnHowBack',
+                      'btnPause', 'btnResume', 'btnPauseRestart', 'btnPauseMenu', 'btnMute', 'muteLabel',
+                      'btnAgain', 'btnMenu', 'resTitle', 'resTag', 'resStats', 'resComp', 'hwPages', 'hwTabs', 'hwDots', 'hwPrev', 'hwNext']) this.el[id] = $(id);
     const e = this.el;
     // 圖示：data-icon="clock" → 換成 SVG
     for (const i of document.querySelectorAll('[data-icon]')) i.innerHTML = ICONS[i.dataset.icon];
@@ -34,15 +37,14 @@ export const UI = {
     const segs = Math.round(CFG.MAX_MATERIALS / CFG.ITEM_COST);
     e.mseg.innerHTML = '<i></i>'.repeat(Math.max(0, segs - 1));
 
-    // 音效初始化與靜音開關
+    // 音效初始化與暫停選單內的靜音開關
     Sound.init();
-    const syncMute = () => {
-      if (!e.btnMute) return;
-      e.btnMute.classList.toggle('muted', Sound.muted);
-      e.btnMute.querySelector('.ico').innerHTML = ICONS[Sound.muted ? 'soundOff' : 'soundOn'];
-    };
-    syncMute();
-    e.btnMute && e.btnMute.addEventListener('click', () => { Sound.toggle(); syncMute(); Sound.click(); });
+    this.syncMute();
+    e.btnMute && e.btnMute.addEventListener('click', () => { Sound.toggle(); this.syncMute(); Sound.click(); });
+    e.btnPause && e.btnPause.addEventListener('click', () => { Sound.click(); this.pause(); });
+    e.btnResume && e.btnResume.addEventListener('click', () => { Sound.click(); this.resume(); });
+    e.btnPauseRestart && e.btnPauseRestart.addEventListener('click', () => { Sound.click(); this.restart(true); });
+    e.btnPauseMenu && e.btnPauseMenu.addEventListener('click', () => { Sound.click(); this.restart(false); });
 
     e.builds.addEventListener('pointerdown', ev => { const b = ev.target.closest('.bld'); if (b) { ev.preventDefault(); Game.drop(b.dataset.b); this.sync(); } });
     e.btnStart.addEventListener('click', () => { Sound.click(); this.start(); });
@@ -66,13 +68,31 @@ export const UI = {
     this.show('title');
   },
 
-  /* ---------- 畫面切換：title／howto／result／null（遊戲中） ---------- */
+  syncMute() {
+    const e = this.el;
+    if (!e.btnMute) return;
+    e.btnMute.classList.toggle('muted', Sound.muted);
+    e.btnMute.querySelector('.ico').innerHTML = ICONS[Sound.muted ? 'soundOff' : 'soundOn'];
+    if (e.muteLabel) e.muteLabel.textContent = t(Sound.muted ? 'btn.soundOff' : 'btn.soundOn');
+  },
+
+  /* ---------- 畫面切換：title／howto／pause／result／null（遊戲中） ---------- */
   show(which) {
-    for (const k of ['title', 'howto', 'result']) this.el[k].classList.toggle('hide', k !== which);
-    document.body.classList.toggle('menu', !!which);       // 選單開著時藏 HUD、道具按鈕、搖桿
+    for (const k of ['title', 'howto', 'pause', 'result']) this.el[k].classList.toggle('hide', k !== which);
+    document.body.classList.toggle('menu', !!which);       // 選單開著時藏 HUD、道具按鈕、搖桿、暫停鈕
     document.body.classList.toggle('howto', which === 'howto');
     this.screen = which;
     if (which === 'howto') this.setHowPage(this.howPage || 0);
+  },
+  pause() {
+    if (Game.phase !== 'play' || this.screen) return;
+    Input.kx = Input.ky = 0;
+    this.syncMute();
+    this.show('pause');
+  },
+  resume() {
+    if (this.screen !== 'pause') return;
+    this.show(null);
   },
   /* ---------- 如何遊玩：換頁 ---------- */
   howPage: 0,
@@ -102,12 +122,6 @@ export const UI = {
     if (play) this.start(); else this.show('title');
     this.sync();
   },
-  /** 連按兩次 R 才重新開始（避免誤觸） */
-  pressReset() {
-    if (Game.phase !== 'play') return;
-    if (Date.now() - this.resetArm < 2500) { this.resetArm = 0; this.restart(true); }
-    else { this.resetArm = Date.now(); this.msg(t('msg.reset')); }
-  },
 
   /* ---------- 語言 ---------- */
   setLang(lang) {
@@ -116,6 +130,7 @@ export const UI = {
     for (const n of document.querySelectorAll('[data-i18n]')) n.textContent = t(n.dataset.i18n);
     for (const n of document.querySelectorAll('[data-i18n-html]')) n.innerHTML = t(n.dataset.i18nHtml);   // 只有自己寫的翻譯字串，沒有外部輸入
     this.el.btnLang.textContent = t('btn.lang', { lang: t('lang.name') });
+    this.syncMute();
     if (this.screen === 'howto') this.setHowPage(this.howPage);
     if (Game.phase === 'over' && this.lastWin !== undefined) this.over(this.lastWin);
   },
@@ -138,6 +153,12 @@ export const UI = {
   hideReport() { this.el.report.classList.add('hide'); this.reportT = 0; },
   /** 撿到材料：材料條閃一下（取代「+8 材料」的文字提示） */
   flashMat() { const b = this.el.pbar; b.classList.remove('got'); void b.offsetWidth; b.classList.add('got'); },
+  /** 道具放不出來：按鈕輕微震動＋紅框提示（撤離期藏起文字提示時也看得出失敗） */
+  denyItem(type) {
+    const b = this.el.builds && this.el.builds.querySelector(`.bld[data-b="${type}"]`);
+    if (!b) return;
+    b.classList.remove('deny'); void b.offsetWidth; b.classList.add('deny');
+  },
 
   /* ---------- 結算 ---------- */
   over(win) {

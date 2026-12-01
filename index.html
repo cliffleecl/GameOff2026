@@ -29,7 +29,7 @@
     <div class="pill" id="sTime"><i class="ico" data-icon="clock"></i><b id="vTime">0:00</b></div>
     <div class="pill" id="brainStat"><i class="ico" data-icon="brain"></i><div id="brainBar"><div id="brainFill"></div></div></div>
   </header>
-  <button id="btnMute" aria-label="Sound"><i class="ico"></i></button>
+  <button id="btnPause" aria-label="Pause"><i class="ico" data-icon="pause"></i></button>
   <div id="ticker" class="fade"></div>
   <div id="report" class="hide"><h2 id="rTitle"></h2><ul id="rBody"></ul></div>
   <div id="evac"></div>
@@ -80,6 +80,19 @@
       <div class="hw-dots" id="hwDots"></div>
       <button id="hwNext" class="primary"></button>
     </footer>
+  </section>
+
+  <!-- 暫停選單 -->
+  <section id="pause" class="screen hide">
+    <div class="pcard">
+      <h2 data-i18n="pause.title"></h2>
+      <nav class="pmenu">
+        <button id="btnResume" class="primary" data-i18n="btn.resume"></button>
+        <button id="btnMute" class="pmute"><i class="ico"></i><span id="muteLabel"></span></button>
+        <button id="btnPauseRestart" data-i18n="btn.restart"></button>
+        <button id="btnPauseMenu" data-i18n="btn.menu"></button>
+      </nav>
+    </div>
   </section>
 
   <!-- 結算：大數字 -->
