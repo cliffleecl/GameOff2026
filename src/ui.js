@@ -168,7 +168,8 @@ export const UI = {
     const e = this.el;
     e.result.className = 'screen ' + (win ? 'win' : 'lose');
     e.resTitle.textContent = t(win ? 'res.win' : 'res.lose');
-    e.resTag.textContent = t(win ? 'res.winTag' : 'res.loseTag');
+    e.resTag.hidden = win;
+    e.resTag.textContent = win ? '' : t('res.loseTag');
     const stats = [
       ['res.time', fmtTime(Game.time)],
       ['res.parts', Game.parts],

@@ -251,7 +251,7 @@
   #result{background:rgba(6,7,14,.78)}
   .rcard{width:min(920px,calc(100% - 32px));max-height:calc(100% - 24px);overflow-y:auto;text-align:center;padding:clamp(18px,3.5vh,36px) 24px}
   .rcard h1{margin:0;font-size:clamp(44px,7.5vw,84px);font-weight:900;font-style:italic;letter-spacing:.01em}
-  #result.win h1{color:var(--hp)} #result.lose h1{color:var(--bad)}
+  #result.win h1{color:var(--hp);margin-bottom:clamp(12px,2.8vh,26px)} #result.lose h1{color:var(--bad)}
   #resTag{margin:4px 0 clamp(14px,3.2vh,30px);color:var(--dim);font-size:clamp(16px,2.2vw,22px)}
   .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(10px,1.4vw,16px);max-width:780px;margin:0 auto}
   .st{display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:clamp(12px,2.4vh,22px) 8px}
