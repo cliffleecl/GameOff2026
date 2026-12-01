@@ -136,10 +136,10 @@ export const View = {
     // 地板：整張地圖一張貼圖（每局重畫，見 paintFloor），不會有重複貼圖的感覺
     this.floorCv = document.createElement('canvas'); this.floorCv.width = C * 32; this.floorCv.height = R * 32;
     this.floorTex = new THREE.CanvasTexture(this.floorCv); this.floorTex.generateMipmaps = false; this.floorTex.minFilter = THREE.LinearFilter;
-    // Phong 是逐像素打光，地板不需要切成 C×R 格（2400 → 2 個三角形）
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(C, R, 1, 1), new THREE.MeshPhongMaterial({ map: this.floorTex, shininess: 0, specular: 0x000000 }));
+    // Phong 是逐像素打光，地板不需要切成 C×R 格（2400 → 2 個三角形）；shininess 設 1 避開手機 GPU 上 pow(0,0) 產生 NaN 雜點
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(C, R, 1, 1), new THREE.MeshPhongMaterial({ map: this.floorTex, shininess: 1, specular: 0x000000 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; this.scene.add(floor);
-    const out = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshPhongMaterial({ color: 0x101624, shininess: 0, specular: 0x000000 }));
+    const out = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshPhongMaterial({ color: 0x101624, shininess: 1, specular: 0x000000 }));
     out.rotation.x = -Math.PI / 2; out.position.y = -0.02; this.scene.add(out);
     // 外牆：都市水泥圍牆＋鐵欄柱
     const wm = phong({ color: 0x3b4152 }), wt = phong({ color: 0x525a6e }), pm = phong({ color: 0x333a4a });
