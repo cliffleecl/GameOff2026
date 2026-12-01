@@ -803,7 +803,7 @@ export const View = {
   },
   /** 啟動時預熱物件池：先建好各型殭屍、道具與材料箱放進池中，避免遊戲中途初次生成造成掉幀 */
   prewarmPools() {
-    const zWarm = { rusher: 16, tracker: 14, breaker: 12, runner: 14 };
+    const zWarm = { rusher: 10, tracker: 7, breaker: 6, runner: 7 };
     for (const type of TYPES) {
       const stub = { type, def: CFG.ZOMBIE[type] };
       for (let k = 0; k < zWarm[type]; k++) this.releaseZombie(this.makeZombie(stub));
