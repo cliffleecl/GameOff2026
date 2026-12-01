@@ -762,7 +762,7 @@ export const View = {
     FX.report = (n, lines, grew) => { UI.showReport(n, lines, grew); this.drawOverlay(); Sound.evo(); };
     FX.broke = () => { if (Feel.shake) this.shake = Math.max(this.shake, 0.15); Sound.broke(); };
     FX.evac = k => { UI.alarm(tr(k === 'start' ? 'evac.start' : 'evac.pickup')); if (Feel.shake) this.shake = 0.3; Sound.evac(k); };
-    FX.msg = m => UI.msg(m);
+    FX.msg = (m, dur) => UI.msg(m, dur);
     // 結束：贏了先看直升機把你載走，輸了停一下再出結算
     FX.over = win => {
       Sound.over(win);

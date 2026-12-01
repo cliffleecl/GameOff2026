@@ -55,7 +55,7 @@ Object.assign(Game, {
       return;
     }
     const dP = Math.hypot(P.x - z.x, P.y - z.y);
-    const far = (z.mode === 'chase' || z.mode === 'predict') && dP > 13 && !(z.type === 'rusher' && z.lastSeen);
+    const far = z.mode === 'chase' && dP > 13 && !(z.type === 'rusher' && z.lastSeen);
     if (far) {
       if (z.roam < 0 || cellOf(z.x, z.y) === z.roam || Math.random() < 0.05) {
         const t = Memory.top.length && Math.random() < 0.7 ? Memory.top[Math.random() * Memory.top.length | 0] : -1;

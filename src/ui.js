@@ -90,7 +90,7 @@ export const UI = {
     this.setHowPage(this.howPage + d);
   },
   /** 從標題進場：鏡頭從標題鏡位滑到遊玩鏡位；「再玩一次」直接切過去 */
-  start() { const fromTitle = this.screen === 'title'; this.show(null); Game.begin(); if (fromTitle) View.startIntro(); else View.camSnap = true; },
+  start() { const fromTitle = this.screen === 'title'; Sound.restartBgm(); this.show(null); Game.begin(); if (fromTitle) View.startIntro(); else View.camSnap = true; },
   restart(play) {
     for (const o of View.zMap.values()) View.scene.remove(o.g);
     for (const c of View.corpses) View.scene.remove(c.o.g);
@@ -120,7 +120,7 @@ export const UI = {
 
   cycleSpeed() { this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 3 : 1; this.msg(t('msg.speed', { n: this.speed })); },
   toggleMem() { this.mem = !this.mem; if (this.mem) { View.drawOverlay(); this.msg(t('msg.mem')); } },
-  msg(m) { const tk = this.el.ticker; if (!tk) return; tk.textContent = m; tk.classList.remove('fade', 'alarm', 'evo'); this.tickT = 2.4; },
+  msg(m, dur = 2.4) { const tk = this.el.ticker; if (!tk) return; tk.textContent = m; tk.classList.remove('fade', 'alarm', 'evo'); this.tickT = dur; },
   alarm(m) { const tk = this.el.ticker; if (!tk) return; tk.textContent = m; tk.classList.remove('fade', 'evo'); tk.classList.add('alarm'); this.tickT = 4; },
   showEvo(grew = []) {
     const tk = this.el.ticker; if (!tk) return;

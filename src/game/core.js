@@ -31,7 +31,7 @@ export const Game = {
     }
     this.phase = 'title';
   },
-  begin() { this.phase = 'play'; FX.msg(t('msg.begin')); },
+  begin() { this.phase = 'play'; FX.msg(t('msg.begin'), 5.5); },
   newPeriod() { this.period = { picks: 0, parts: 0, escapes: 0, stuck: 0, vaults: 0, snared: 0, baited: 0, placed: 0, losEsc: 0, dodged: 0, esc: { rusher: 0, pathfinder: 0, breaker: 0, vaulter: 0 } }; },
   minutes() { return this.time / 60; },
   learnedRatio() { return Math.min(CFG.MEMORY.learnedMax, CFG.MEMORY.learnedPerUpdate * Memory.updates); },

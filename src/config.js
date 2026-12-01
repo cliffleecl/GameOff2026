@@ -25,14 +25,14 @@ export const CFG = {
   MAP: { blobs: 28, blobLen: [6, 16], segments: 16, segLen: [3, 7], lowShare: 0.5, clearRadius: 5 },
   BUILD: {
     obstacle: { hp: 60, blocks: true, bumpStun: 1.0, bumpKnock: 4 },   // 一次放 3 格寬；你跨得過、多數殭屍跨不過；放下時會撞暈重疊的殭屍
-    trap:     { stun: 1.2, slow: 0.45, slowTime: 2, uses: 4 },   // 定身＋減速，觸發 4 次損毀
+    trap:     { stun: 1.2, slow: 0.45, slowTime: 2, uses: 8 },   // 定身＋減速，觸發 8 次損毀
     bait:     { stall: 2, lure: 9, chance: 1, life: 8, throw: 5 },       // 一塊肉：往前丟 5 格，8 秒內把 9 格內非盲衝殭屍引過去（盲衝型無視誘餌）
   },
   /* 四種殭屍＝四種「破解障礙」的方式；sight 只對盲衝型有意義；scale 只影響外觀大小（碰撞看 radius）
    * 名稱在 i18n.js（z.rusher…）：盲衝、繞路、拆除、跑酷 */
   ZOMBIE: {
     rusher:     { speed: 2.8,  radius: 0.3,  dmg: 5,  scale: 1,    sight: 12 },                       // 只照視線直衝、會卡在障礙前；強項：一律無視誘餌
-    pathfinder: { speed: 2.65, radius: 0.3,  dmg: 5,  scale: 1,    turn: 3.6 },                       // 會繞路、預判包抄、繞開陷阱；弱點：直線較慢、轉向慣性大（怕急轉折返）、吃誘餌
+    pathfinder: { speed: 2.95, radius: 0.3,  dmg: 5,  scale: 1,    turn: 4.5 },                       // 會繞路、預判包抄、繞開陷阱；高速追獵，轉向仍有慣性（怕急轉折返）、吃誘餌
     breaker:    { speed: 2.2,  radius: 0.4,  dmg: 10, scale: 1.3,  wallDps: 60, wallCost: 2.2 },      // 弱點：全場最慢、吃誘餌；強項：約 1 秒砸爆擋路障礙、攻擊最高
     vaulter:    { speed: 3.5,  radius: 0.26, dmg: 3,  scale: 0.75, vaultSlow: 0.85, vaultCost: 1.2 },  // 弱點：不會預判、攻擊低、會踩陷阱、吃誘餌；強項：最快、會翻障礙
   },

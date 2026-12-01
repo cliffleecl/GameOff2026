@@ -151,7 +151,7 @@ describe('道具壽命與進化前盲衝限定', () => {
     expect(z.baitT).toBe(-1);
   });
 
-  it('陷阱觸發 uses 次（4 次）後會損毀消失', () => {
+  it('陷阱觸發 uses 次（8 次）後會損毀消失', () => {
     Game.drop('trap');
     const [tCell] = cellsOf('trap');
     const z = Game.spawnZombie('vaulter', undefined, idx(11, 10));
@@ -160,6 +160,15 @@ describe('道具壽命與進化前盲衝限定', () => {
       Game.trackCell(z);
     }
     expect(Grid.cells[tCell]).toBeNull();
+  });
+
+  it('呼叫救援時會把玩家材料補滿', () => {
+    Game.evac = 'ready';
+    Game.materials = 0;
+    Game.player.x = 20; Game.player.y = 15; // RADIO
+    Game.updateEvac(0.016);
+    expect(Game.evac).toBe('active');
+    expect(Game.materials).toBe(CFG.MAX_MATERIALS);
   });
 
   it('進化前（含開場遊蕩殭屍）只會出現盲衝型', () => {

@@ -91,12 +91,27 @@ export const Sound = {
         const src = this.ctx.createBufferSource();
         src.buffer = buf; src.loop = true;
         src.connect(gain); src.start(0);
-        this.bgm.tracks[key] = { src, gain };
+        this.bgm.tracks[key] = { buf, src, gain };
         this.bgm.loaded = true;
       } catch { /* 載入失敗時退回原本氛圍音 */ }
     };
     loadOne('main', './audio/night-chase.mp3');
     loadOne('evac', './audio/escape.mp3');
+  },
+
+  /** 遊戲開始／重新開始時，將背景音樂重置回第 0 秒從頭播放 */
+  restartBgm() {
+    if (!this.ctx) return;
+    for (const key of Object.keys(this.bgm.tracks)) {
+      const tr = this.bgm.tracks[key];
+      if (!tr || !tr.buf) continue;
+      try { tr.src.stop(); } catch { /* ignore */ }
+      try { tr.src.disconnect(); } catch { /* ignore */ }
+      const src = this.ctx.createBufferSource();
+      src.buffer = tr.buf; src.loop = true;
+      src.connect(tr.gain); src.start(0);
+      tr.src = src;
+    }
   },
 
   setMuted(m) {

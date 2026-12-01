@@ -108,87 +108,104 @@ const flowArrow = (x1, y1, x2, y2, c = '#8d96b3', { dashed = false, glow = false
  */
 function figure(kind, x, y, { s = 1, flip = false, run = 0, air = false, shadow = true, torch = false } = {}) {
   const isP = kind === 'player';
-  const shirt = isP ? COL.player : COL[kind];
-  const shirtDark = isP ? COL.playerDark : COL[kind + 'Dark'];
-  const skin = isP ? COL.playerSkin : COL.skin;
-  const skinDark = isP ? COL.playerSkinDark : COL.skinDark;
-  const big = kind === 'breaker' ? 1.2 : kind === 'vaulter' ? 0.86 : 1;
-  const lean = kind === 'rusher' ? 20 : kind === 'vaulter' ? 26 : isP ? (run > 0.5 ? 16 : 8) : kind === 'pathfinder' ? 7 : 5;
-  const eyeCol = kind === 'rusher' ? '#b8f7ff' : kind === 'pathfinder' ? '#fff3a8' : kind === 'breaker' ? '#e7c2ff' : '#a6fff4';
+  const shirt = isP ? '#f0681e' : kind === 'rusher' ? '#b82924' : kind === 'pathfinder' ? '#ebb920' : kind === 'breaker' ? '#d8dce4' : '#15a4a4';
+  const shirtDark = isP ? '#c24c12' : kind === 'rusher' ? '#7c1816' : kind === 'pathfinder' ? '#bd8e12' : kind === 'breaker' ? '#b2b8c4' : '#0e757a';
+  const skin = isP ? '#e3b28c' : '#5c8c48';
+  const skinDark = isP ? '#c8926a' : '#416632';
+  const pants = isP ? '#222733' : kind === 'rusher' ? '#2b3230' : kind === 'pathfinder' ? '#2d415c' : kind === 'breaker' ? '#4b3b75' : '#128c8e';
+  const pantsDark = isP ? '#171b24' : kind === 'breaker' ? '#382b59' : '#1b2432';
+  const big = kind === 'breaker' ? 1.2 : kind === 'vaulter' ? 0.9 : 1;
+  const lean = kind === 'rusher' ? 20 : kind === 'vaulter' ? 26 : isP ? (run > 0.5 ? 16 : 8) : kind === 'pathfinder' ? 7 : 6;
+  const eyeCol = kind === 'rusher' ? '#ff2e22' : kind === 'pathfinder' ? '#ffe838' : kind === 'breaker' ? '#ff6a1a' : '#40fff2';
 
   const gShadow = shadow && !air
     ? `<ellipse cx="${x}" cy="${y + 1}" rx="${16 * s * big}" ry="${4.2 * s * big}" fill="#05070e" opacity=".62"/>`
     : '';
 
-  // 腿部＋鞋子（後腿暗、前腿亮，有層次感）
+  // 腿部＋鞋子（依各角色褲色與跑酷白色側條紋）
+  const legStripe = kind === 'vaulter' ? `<path d="M4 -26L${8 + run * 8} -5" stroke="#f0f6fa" stroke-width="1.6" fill="none"/>` : '';
   const legs = air
-    ? `<path d="M-4 -27L-14 -16L-8 -7" stroke="${COL.jeansDark}" stroke-width="6.5" fill="none"/>
+    ? `<path d="M-4 -27L-14 -16L-8 -7" stroke="${pantsDark}" stroke-width="6.5" fill="none"/>
        <path d="M-8 -7l-6 2" stroke="#1b1f2e" stroke-width="5"/>
-       <path d="M4 -27L13 -15L22 -17" stroke="${COL.jeans}" stroke-width="6.5" fill="none"/>
+       <path d="M4 -27L13 -15L22 -17" stroke="${pants}" stroke-width="6.5" fill="none"/>
        <path d="M22 -17l6 2" stroke="${isP ? '#f4f0e8' : '#24293a'}" stroke-width="5"/>`
-    : `<path d="M-3 -27L${-7 - run * 8} -4" stroke="${COL.jeansDark}" stroke-width="6.5" fill="none"/>
-       <path d="M${-7 - run * 8} -3h7" stroke="#181c29" stroke-width="5"/>
-       <path d="M3 -27L${7 + run * 8} -4" stroke="${COL.jeans}" stroke-width="6.5" fill="none"/>
-       <path d="M${7 + run * 8} -3h8" stroke="${isP ? '#efe9dc' : '#252b3d'}" stroke-width="5"/>`;
+    : `<path d="M-3 -27L${-7 - run * 8} -4" stroke="${pantsDark}" stroke-width="6.5" fill="none"/>
+       <path d="M${-7 - run * 8} -3h7" stroke="${kind === 'vaulter' ? '#f0f6fa' : '#181c29'}" stroke-width="5"/>
+       <path d="M3 -27L${7 + run * 8} -4" stroke="${pants}" stroke-width="6.5" fill="none"/>${legStripe}
+       <path d="M${7 + run * 8} -3h8" stroke="${isP ? '#efe9dc' : kind === 'vaulter' ? '#f0f6fa' : '#252b3d'}" stroke-width="5"/>`;
 
-  // 後手、身體、前手、配件
-  let backArm = '', frontArm = '', backGear = '', headGear = '', torchBeam = '';
+  let backArm = '', frontArm = '', backGear = '', headGear = '', torchBeam = '', extraTorso = '';
   if (isP) {
-    backGear = `<rect x="-15" y="-49" width="9" height="19" rx="4" fill="#2b334a" stroke="#1b2030" stroke-width="1.2"/>`;
+    // 主角：深色後背包、頸後橘帽兜、白內搭下襬、白色頭帶（含腦後飄帶）＋棕色刺蝟頭＋胸前發光胸燈
+    backGear = `<rect x="-15" y="-49" width="9" height="19" rx="4" fill="#29303b" stroke="#1a1f28" stroke-width="1.2"/>
+      <path d="M-11 -51c-4 -2 -4 -7 1 -8" stroke="${shirtDark}" stroke-width="4.5" fill="none"/>`;
     backArm = `<path d="M-3 -46L${-12 - run * 4} -33" stroke="${shirtDark}" stroke-width="5.5" fill="none"/>`;
-    frontArm = `<path d="M3 -45L14 -36L22 -38" stroke="${shirt}" stroke-width="5.5" fill="none"/>
-      <circle cx="23" cy="-38" r="2.8" fill="${skin}"/>
-      <rect x="22" y="-40.5" width="7" height="4" rx="1.5" fill="#4e576e"/>`;
-    headGear = `<path d="M-9 -64c0 -9 17 -10 19 -1c-5 -3 -12 -3 -19 1Z" fill="${shirt}"/>
-      <path d="M-11 -54c-4 -4 -4 -10 2 -11" stroke="${shirtDark}" stroke-width="4" fill="none"/>`;
+    frontArm = `<path d="M3 -45L14 -34L20 -36" stroke="${shirt}" stroke-width="5.5" fill="none"/>
+      <circle cx="21" cy="-36" r="2.6" fill="${skin}"/>`;
+    extraTorso = `<rect x="-8" y="-27" width="16" height="4" rx="1.5" fill="#f0f3f8"/>
+      <path d="M-6 -49L8 -36" stroke="#1a1f28" stroke-width="2.4"/>
+      <circle cx="9" cy="-40" r="3.4" fill="#e8f6ff" filter="url(#hwGlow)"/>`;
+    headGear = `<path d="M-9 -64c2 -7 12 -9 18 -3l-2 3c-5 -2 -11 -2 -16 0Z" fill="#6b3e22"/>
+      <path d="M-9 -62h19" stroke="#f2f5fa" stroke-width="3.2"/>
+      <path d="M-9 -62c-6 2 -10 5 -14 4" stroke="#f2f5fa" stroke-width="2.2" fill="none"/>
+      <path d="M1 -52c4 0 8 -2 8 -5" stroke="#4b2a17" stroke-width="2.2" fill="none"/>`;
     if (torch) {
-      torchBeam = `<polygon points="29,-39 102,-64 102,-14" fill="url(#hwFlash)"/>`;
+      torchBeam = `<polygon points="11,-40 104,-66 104,-14" fill="url(#hwFlash)"/>`;
     }
   } else if (kind === 'rusher') {
+    // 盲衝：破爛深紅 T 恤＋露出綠皮膚＋幾撮黑髮＋駝背前撲
     backArm = `<path d="M1 -45L23 -43" stroke="${skinDark}" stroke-width="5" fill="none"/>`;
     frontArm = `<path d="M4 -47L26 -40" stroke="${skin}" stroke-width="5.2" fill="none"/>
       <path d="M26 -40l4 -2M26 -40l4 2" stroke="${skin}" stroke-width="2"/>`;
-    headGear = `<path d="M-8 -65c3 -6 12 -7 16 -2c-4 -1 -9 -1 -16 2Z" fill="#3b4930"/>`;
+    extraTorso = `<path d="M-8 -25l4 -4 4 4 4 -4 4 4" stroke="${pants}" stroke-width="2.2" fill="none"/>
+      <rect x="-5" y="-36" width="5" height="5" fill="${skinDark}" opacity=".8"/>`;
+    headGear = `<path d="M-6 -67l3 -4 4 3 4 -3" stroke="#242026" stroke-width="2.2" fill="none"/>`;
   } else if (kind === 'pathfinder') {
-    backGear = `<rect x="-19" y="-54" width="13" height="24" rx="4" fill="#6b5a3c" stroke="#3d3220" stroke-width="1.4"/>
-      <rect x="-17" y="-44" width="9" height="5" rx="1.5" fill="#8b7752"/>`;
+    // 繞路：黃色長版大衣／風衣＋棕色大背包（含天線與睡袋捲）＋深灰內搭＋無帽棕色碎髮
+    backGear = `<rect x="-20" y="-54" width="13" height="24" rx="4" fill="#45372a" stroke="#2b2119" stroke-width="1.4"/>
+      <rect x="-19" y="-58" width="11" height="5" rx="2.5" fill="#332920"/>
+      <line x1="-16" y1="-58" x2="-16" y2="-70" stroke="#9aa4b8" stroke-width="1.6"/>`;
     backArm = `<path d="M0 -45L18 -40" stroke="${shirtDark}" stroke-width="5.2" fill="none"/>`;
     frontArm = `<path d="M4 -46L21 -38" stroke="${shirt}" stroke-width="5.4" fill="none"/>
-      <circle cx="22" cy="-38" r="2.6" fill="${skin}"/>
-      <rect x="21" y="-40" width="6" height="3.5" rx="1" fill="#3a4154"/>`;
-    headGear = `<path d="M-11 -56c-1 -12 18 -16 22 -5c-5 -4 -14 -4 -22 5Z" fill="${shirt}"/>
-      <path d="M-10 -55c0 -9 14 -13 18 -6" stroke="${shirtDark}" stroke-width="2" fill="none"/>`;
+      <circle cx="22" cy="-38" r="2.6" fill="${skin}"/>`;
+    extraTorso = `<path d="M-9 -24h18v10l-4 1h-10l-4 -1Z" fill="${shirt}"/>
+      <rect x="-8.5" y="-35" width="17" height="3.2" fill="#2b241d"/>
+      <rect x="4" y="-35" width="4" height="3.2" fill="#d4ad42"/>
+      <path d="M-7 -52h14l-2 4h-10Z" fill="${shirtDark}"/>`;
+    headGear = `<path d="M-8 -65c2 -6 11 -7 16 -2l-3 2c-4 -1 -8 -1 -13 0Z" fill="#5c3820"/>`;
   } else if (kind === 'breaker') {
+    // 拆除：白汗衫＋紫色吊帶工作褲＋黃銅扣＋切面白色安全帽＋巨型大鐵鎚
     backArm = `<path d="M-1 -48L14 -60" stroke="${skinDark}" stroke-width="6.2" fill="none"/>`;
     frontArm = `<path d="M4 -47L17 -58" stroke="${skin}" stroke-width="6.5" fill="none"/>
-      <path d="M17 -57L6 -84" stroke="#8c673f" stroke-width="4.2"/>
+      <path d="M17 -57L6 -84" stroke="#6e492a" stroke-width="4.2"/>
       <rect x="-5" y="-93" width="22" height="12" rx="2.5" fill="url(#hwMetal)" stroke="#2c3242" stroke-width="1.3"/>
       <path d="M-2 -90h16" stroke="#fff" stroke-width="1.2" opacity=".55"/>`;
+    extraTorso = `<rect x="-10" y="-38" width="20" height="15" rx="3" fill="#5d4b8c"/>
+      <path d="M-5 -50v13M5 -50v13" stroke="#5d4b8c" stroke-width="3.6"/>
+      <circle cx="5" cy="-38" r="1.6" fill="#dcb24a"/>`;
     headGear = `<path d="M-11 -66c0 -9 22 -9 22 0Z" fill="#eef1f6" stroke="#9aa3b5" stroke-width="1.2"/>
-      <path d="M-12 -66h26" stroke="#d5dce8" stroke-width="3"/>
+      <path d="M-12 -66h26" stroke="#d0d7e3" stroke-width="3"/>
       <path d="M-4 -72c4 -2 9 -2 12 1" stroke="#fff" stroke-width="1.6" opacity=".8" fill="none"/>`;
   } else if (kind === 'vaulter') {
+    // 跑酷：青綠高領拉鍊運動套裝＋白色賽車條紋＋無頭帶俐落綠頭
     backArm = `<path d="M-2 -45L-14 -36" stroke="${shirtDark}" stroke-width="4.8" fill="none"/>`;
     frontArm = `<path d="M4 -46L18 -40L24 -44" stroke="${shirt}" stroke-width="5" fill="none"/>
+      <path d="M5 -44L17 -39" stroke="#f0f6fa" stroke-width="1.4"/>
       <circle cx="24" cy="-44" r="2.4" fill="${skin}"/>`;
-    headGear = `<path d="M-9 -64h19" stroke="${COL.alert}" stroke-width="3.4"/>
-      <path d="M-9 -64c-7 2 -11 6 -16 5M-9 -63c-6 5 -10 10 -14 11" stroke="${COL.alert}" stroke-width="2.4" fill="none"/>`;
+    extraTorso = `<rect x="-5" y="-54" width="10" height="4" rx="1.5" fill="${shirtDark}"/>
+      <path d="M4 -51v25" stroke="#f0f6fa" stroke-width="1.8"/>`;
   }
 
-  // 身體剪影（加側面高光與折痕）
   const torsoW = kind === 'breaker' ? 20 : kind === 'vaulter' ? 14 : 17;
   const torso = `<rect x="${-torsoW / 2}" y="-51" width="${torsoW}" height="27" rx="6" fill="${shirt}"/>
-    <path d="M${-torsoW / 2 + 2} -50h${torsoW / 2 - 2}v25h${-(torsoW / 2 - 2)}a5 5 0 0 1 -2 -4v-17a4 4 0 0 1 2 -4Z" fill="${shirtDark}" opacity=".45"/>
-    ${isP ? `<path d="M4 -49v23" stroke="#ffc699" stroke-width="1.4" opacity=".55"/>` : ''}
-    ${kind === 'vaulter' ? `<path d="M2 -49v23" stroke="#d8fffb" stroke-width="1.6" opacity=".6"/>` : ''}
-    ${kind === 'rusher' ? `<path d="M-8 -25l4 -4 4 4 4 -4 4 4" stroke="${COL.jeans}" stroke-width="2" fill="none"/>` : ''}`;
+    <path d="M${-torsoW / 2 + 2} -50h${torsoW / 2 - 2}v25h${-(torsoW / 2 - 2)}a5 5 0 0 1 -2 -4v-17a4 4 0 0 1 2 -4Z" fill="${shirtDark}" opacity=".42"/>
+    ${extraTorso}`;
 
-  // 頭部＋發光眼睛
   const head = `<circle cx="1" cy="-60" r="9.5" fill="${skin}"/>
     <path d="M-7 -63a9.5 9.5 0 0 0 9 12a9.5 9.5 0 0 1 -9 -12Z" fill="${skinDark}" opacity=".45"/>
     ${isP
       ? `<circle cx="5.5" cy="-60.5" r="1.4" fill="#1d2233"/>`
-      : `<circle cx="6.2" cy="-61.5" r="4.2" fill="${eyeCol}" opacity=".32" filter="url(#hwGlow)"/>
+      : `<circle cx="6.2" cy="-61.5" r="4.2" fill="${eyeCol}" opacity=".36" filter="url(#hwGlow)"/>
          <circle cx="6.2" cy="-61.5" r="2.1" fill="${eyeCol}"/>`}`;
 
   return `${gShadow}<g transform="translate(${x} ${y}) scale(${(flip ? -1 : 1) * s * big} ${s * big})">

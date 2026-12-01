@@ -15,6 +15,7 @@ Object.assign(Game, {
     const dHeli = Math.hypot(P.x - HELIPAD.x, P.y - HELIPAD.y);
     if (this.evac === 'ready' && dRadio < E.radius) {
       this.evac = 'active'; this.evacT = E.time; this.spotted = true;
+      this.materials = CFG.MAX_MATERIALS;
       this.hordeQueue += E.horde; this.hordeDir = Math.random() * Math.PI * 2;
       FX.evac('start');
     } else if (this.evac === 'active') {
