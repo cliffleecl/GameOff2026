@@ -146,23 +146,25 @@
   button.primary{background:var(--go);color:#1d1107;border-color:transparent}
   button.primary:hover{border-color:#fff}
 
-  /* ---------- 標題畫面：背景是即時 3D 場景（鏡頭繞著無線電轉） ---------- */
-  #title{justify-content:flex-start}
-  #title .tbg{position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,7,14,.86) 0%,rgba(6,7,14,.52) 28%,rgba(6,7,14,0) 54%)}
-  #title .tmain{position:relative;padding:0 0 0 clamp(24px,8vw,110px);display:flex;flex-direction:column;align-items:flex-start;gap:clamp(8px,2.4vh,18px)}
-  .logo{display:flex;flex-direction:column;line-height:.86;font-weight:900;font-style:italic;letter-spacing:.02em;font-size:clamp(52px,11vw,132px);text-transform:uppercase}
+  /* ---------- 標題畫面：全螢幕 Key Art 主視覺＋左側 UI ---------- */
+  #title{justify-content:flex-start;background:#090d18}
+  #title .tkey{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 28%;pointer-events:none}
+  #title .tbg{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,9,17,.88) 0%,rgba(7,9,17,.58) 23%,rgba(7,9,17,.14) 42%,rgba(7,9,17,0) 60%),linear-gradient(0deg,rgba(7,9,17,.45) 0%,rgba(7,9,17,0) 24%)}
+  #title .tmain{position:relative;padding:0 0 0 clamp(20px,3.4vw,48px);display:flex;flex-direction:column;align-items:flex-start;gap:clamp(8px,1.8vh,16px)}
+  .logo{display:flex;flex-direction:column;line-height:.86;font-weight:900;font-style:italic;letter-spacing:.02em;font-size:clamp(42px,6vw,84px);text-transform:uppercase;filter:drop-shadow(0 6px 20px rgba(0,0,0,.65))}
   .logo span{position:relative;display:block;color:#f4efe2}
-  .logo .l2{margin-left:.55em;color:var(--brain)}
+  .logo .l2{margin-left:.42em;color:var(--brain)}
   /* 「Shift」：兩層錯位的殘影，像畫面被推了一下 */
   .logo span::before,.logo span::after{content:attr(data-text);position:absolute;left:0;top:0;opacity:.55;pointer-events:none}
   .logo span::before{color:var(--shift);transform:translate(-.05em,.02em);clip-path:inset(0 0 72% 0);animation:shiftA 3.2s steps(1) infinite}
   .logo span::after{color:#ff5a4e;transform:translate(.05em,-.02em);clip-path:inset(76% 0 0 0);animation:shiftB 3.2s steps(1) infinite}
   @keyframes shiftA{0%,86%{transform:translate(-.025em,.012em)}88%{transform:translate(-.14em,0)}92%{transform:translate(.06em,.03em)}96%{transform:translate(-.025em,.012em)}}
   @keyframes shiftB{0%,86%{transform:translate(.025em,-.012em)}89%{transform:translate(.16em,0)}93%{transform:translate(-.05em,-.03em)}97%{transform:translate(.025em,-.012em)}}
-  #title .tag{margin:0;font-size:clamp(15px,2.2vw,22px);color:var(--ink);opacity:.85;letter-spacing:.04em}
-  .tmenu{display:flex;flex-direction:column;gap:10px;width:min(300px,70vw);margin-top:clamp(4px,2vh,18px)}
-  .tmenu button{text-align:left}
-  .tfoot{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);font-size:11px;color:var(--dim);opacity:.7}
+  #title .tag{margin:0;font-size:clamp(13px,1.5vw,18px);color:var(--ink);opacity:.9;letter-spacing:.04em;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+  .tmenu{display:flex;flex-direction:column;gap:9px;width:min(250px,38vw);margin-top:clamp(4px,1.5vh,14px)}
+  .tmenu button{text-align:left;min-height:46px;font-size:16px;background:rgba(12,15,26,.78);border-color:rgba(255,255,255,.22);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .tmenu button.primary{background:var(--go);border-color:transparent}
+  .tfoot{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);font-size:11px;color:var(--dim);opacity:.75;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 
   /* ---------- 如何遊玩：全畫面，一頁一個段落（左圖右文） ---------- */
   #howto{flex-direction:column;align-items:stretch;justify-content:flex-start;background:linear-gradient(180deg,#10131f 0%,#0b0d16 100%);
@@ -248,9 +250,10 @@
 
   /* 手機橫向：高度只有約 390px，全部縮一點 */
   @media (max-height:460px){
-    .logo{font-size:clamp(44px,9vw,84px)}
-    .tmenu button,.rbtns button{min-height:42px;font-size:15px}
-    .tmenu{gap:7px}
+    #title .tmain{padding-left:calc(env(safe-area-inset-left,0px) + 22px);gap:5px}
+    .logo{font-size:clamp(34px,6vw,54px)}
+    .tmenu button,.rbtns button{min-height:38px;font-size:14px}
+    .tmenu{gap:7px;width:min(210px,36vw);margin-top:4px}
     .stats,.comp{max-width:440px}
     .stats{gap:6px} .st{padding:6px 4px} .st b{font-size:26px}
   }
