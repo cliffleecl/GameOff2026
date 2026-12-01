@@ -7,7 +7,7 @@ import { lerpAngle, hash01 } from './physics.js';
 import { Memory } from './memory.js';
 import { Game } from './game.js';
 import { UI } from './ui.js';
-import { glowMaterial, zombieGeos, ZOMBIE_LOOK, playerGeos, ruinGeos, urbanGeos, compactCarGeo, skylineGeos, sandbagGeo, barrierGeo, rubbleGeo, obstacleGeo, trapGeo, weedGeo, radioTowerGeo, partGeo, heliGeos } from './models.js';
+import { glowMaterial, zombieGeos, ZOMBIE_LOOK, playerGeos, ruinGeos, urbanGeos, compactCarGeo, skylineGeos, sandbagGeo, barrierGeo, rubbleGeo, scrapGeo, obstacleGeo, trapGeo, weedGeo, radioTowerGeo, partGeo, heliGeos } from './models.js';
 import { t as tr } from './i18n.js';
 
 /** 風格化低面數材質：Phong（逐像素打光）讓手電筒光圈清楚；flatShading 呈現俐落切面 */
@@ -640,9 +640,10 @@ export const View = {
     this.scene.add(g); return o;
   },
   makeScrap() {
+    if (!this.scrapG) this.scrapG = scrapGeo();
     const g = new THREE.Group(), G = this.G, M = this.M;
-    const a = new THREE.Mesh(G.crate, M.crate); a.position.y = 0.15; a.castShadow = true; g.add(a);
-    const b = new THREE.Mesh(G.crate, M.crateTop); b.scale.setScalar(0.7); b.position.set(0.06, 0.4, 0.04); b.rotation.y = 0.5; b.castShadow = true; g.add(b);
+    const a = new THREE.Mesh(this.scrapG.base, this.zMat); a.castShadow = true; a.receiveShadow = true; g.add(a);
+    const b = new THREE.Mesh(this.scrapG.top, this.zMat); b.position.set(0.03, 0.36, 0.02); b.rotation.y = 0.45; b.castShadow = true; g.add(b);
     const ring = new THREE.Mesh(G.ring, M.goldRing); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
     this.scene.add(g); return { g, b, ring };
   },
@@ -840,19 +841,19 @@ export const View = {
       let bob = 0;
 
       if (tp === 'rusher') {
-        // 盲衝：踉蹌前撲、雙臂不對稱前伸亂抓、身體左右搖晃
+        // 盲衝：前撲奔跑、雙臂不對稱前伸抓撲、適度重心晃動（避免左右搖擺過大）
         const sw = z.moving ? sp * 0.62 : 0;
-        o.l1.rotation.x = sw; o.l2.rotation.x = -sw * 0.85;
-        bob = z.moving ? Math.abs(sp) * 0.045 : 0;
+        o.l1.rotation.x = sw; o.l2.rotation.x = -sw * 0.9;
+        bob = z.moving ? Math.abs(sp) * 0.035 : 0;
         if (z.attacking) {
-          o.a1.rotation.set(L.reach - 0.35 + sp * 0.72, 0, 0.22);
-          o.a2.rotation.set(L.reach - 0.35 - sp * 0.72, 0, -0.22);
+          o.a1.rotation.set(L.reach - 0.35 + sp * 0.72, 0, 0.18);
+          o.a2.rotation.set(L.reach - 0.35 - sp * 0.72, 0, -0.18);
         } else {
-          o.a1.rotation.set(L.reach + o.armBias - sp * 0.32, 0, 0.14 + cp * 0.08);
-          o.a2.rotation.set(L.reach - o.armBias + cp * 0.38, 0, -0.14 - sp * 0.08);
+          o.a1.rotation.set(L.reach + o.armBias - sp * 0.28, 0, 0.12 + cp * 0.05);
+          o.a2.rotation.set(L.reach - o.armBias + cp * 0.32, 0, -0.12 - sp * 0.05);
         }
-        o.torso.rotation.set(L.lean * (z.moving ? 1.15 : 0.65) + (z.attacking ? 0.25 + sp * 0.1 : 0), z.moving ? sp * 0.16 : 0, o.quirk * 0.8 + (z.moving ? cp * 0.1 : 0));
-        o.body.rotation.z = z.moving ? sp * 0.12 : 0;
+        o.torso.rotation.set(L.lean * (z.moving ? 1.1 : 0.65) + (z.attacking ? 0.22 + sp * 0.08 : 0), z.moving ? sp * 0.08 : 0, o.quirk * 0.35 + (z.moving ? cp * 0.03 : 0));
+        o.body.rotation.z = z.moving ? sp * 0.045 : 0;
       } else if (tp === 'pathfinder') {
         // 繞路：冷靜敏捷的追蹤步伐、雙臂自然前後擺動（不僵直平舉）、待機時左右張望
         const sw = z.moving ? sp * 0.68 : 0;

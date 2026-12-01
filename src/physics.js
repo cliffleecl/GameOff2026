@@ -23,6 +23,12 @@ export function resolve(e) {
     const ddx = e.x - qx, ddy = e.y - qy, d = Math.hypot(ddx, ddy);
     if (d < e.r && d > 1e-6) { e.x += ddx / d * (e.r - d); e.y += ddy / d * (e.r - d); }
   }
+  // 中央無線電基地台（主機箱＋鐵塔）圓形實體碰撞：擋住穿越且所有相鄰格子中心點皆可達（不卡 A* 路徑）
+  const rdx = e.x - RADIO.x, rdy = e.y - RADIO.y, rd = Math.hypot(rdx, rdy), minD = e.r + 0.38;
+  if (rd < minD) {
+    if (rd > 1e-6) { e.x += rdx / rd * (minD - rd); e.y += rdy / rd * (minD - rd); }
+    else { e.y += minD; }
+  }
 }
 export function clearLine(ax, ay, bx, by, r, vault) {
   const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy);
