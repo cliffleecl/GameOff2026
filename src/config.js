@@ -17,7 +17,8 @@ export const CFG = {
             units: 1,          // 一箱補幾格材料條（一格＝ITEM_COST＝一個道具）
             respawn: 5, minDist: 6, pickR: 0.75 },
   SPAWN: { startInterval: 6, minInterval: 1.2, ramp: 0.01, ringMin: 11, ringMax: 15,
-           aliveBase: 3, alivePerMin: 2, maxAlive: 32, despawnDist: 22, loseT: 12, rusherOnly: 45 },
+           aliveBase: 3, alivePerMin: 2, maxAlive: 32, totalCap: 50,   // 場上殭屍總數硬上限（含追兵與遊蕩）；達上限時優先回收最遠且看不見的
+           despawnDist: 22, loseT: 12, rusherOnly: 45 },
   HORDE: { first: 60, every: 45, warn: 6, base: 6, per: 2, gap: 0.3 },
   EVAC: { time: 30, radius: 4, pickupR: 1.6, spawnMul: 1.5, horde: 6, extraCap: 6 },
   // 開場散布的遊蕩殭屍：被牠們看到之前，不會有追兵生成

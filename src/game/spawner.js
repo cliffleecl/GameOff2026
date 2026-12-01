@@ -17,6 +17,18 @@ Object.assign(Game, {
     for (const t of TYPES) { r -= w[t]; if (r <= 0) return t; }
     return 'rusher';
   },
+  /** 達總數上限時挑最該回收的殭屍：優先挑遊蕩中、且在視野外／最遠的個體 */
+  pickRecycleTarget() {
+    const P = this.player;
+    let best = null, bs = -Infinity;
+    for (const z of this.zombies) {
+      const d = Math.hypot(z.x - P.x, z.y - P.y);
+      const hidden = d > 12 || !sight(z.x, z.y, P.x, P.y);
+      const score = d + (z.mode === 'wander' ? 100 : 0) + (hidden ? 50 : 0);
+      if (score > bs) { bs = score; best = z; }
+    }
+    return best;
+  },
   spawnZombie(type, dir, at) {
     const S = CFG.SPAWN, P = this.player, def = CFG.ZOMBIE[type];
     let x = -1, y = -1;
@@ -28,6 +40,10 @@ Object.assign(Game, {
         if (inB(cx, cy) && !Grid.blocks(idx(cx, cy), false)) { x = cx; y = cy; break; }
       }
       if (x < 0) return null;
+    }
+    if (S.totalCap > 0 && this.zombies.length >= S.totalCap) {
+      const old = this.pickRecycleTarget();
+      if (old) this.despawn(old);
     }
     const z = { id: this.nextId++, type, def, x: x + 0.5, y: y + 0.5, r: def.radius, vault: type === 'runner',
                 cell: idx(x, y), path: [], pi: 0, mvx: 0, mvy: 0, repath: 0, atkCd: 0.6, kx: 0, ky: 0, slow: 0, stun: 0, flash: 0,
