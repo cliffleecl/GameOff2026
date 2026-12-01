@@ -61,7 +61,7 @@ Object.assign(Game, {
     P.vx = (P.x - ox) / dt; P.vy = (P.y - oy) / dt;
     if (P.iframe > 0) P.iframe -= dt;
     P.safeT += dt;
-    if (P.safeT > S.regenDelay && P.hp < S.hp) {
+    if (S.regen > 0 && P.safeT > S.regenDelay && P.hp < S.hp) {
       let near = false; for (const z of this.zombies) if (Math.hypot(z.x - P.x, z.y - P.y) < S.regenSafe) { near = true; break; }
       if (!near) { P.regenAcc += S.regen * dt; if (P.regenAcc >= 1) { const k = Math.floor(P.regenAcc); P.hp = Math.min(S.hp, P.hp + k); P.regenAcc -= k; } }
     }
