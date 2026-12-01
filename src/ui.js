@@ -218,7 +218,9 @@ export const UI = {
       const tgt = Game.evac === 'pickup' ? HELIPAD : RADIO;
       this.placeArrow(e.arRadio, tgt.x, tgt.y);
     } else e.arRadio.style.display = 'none';
-    if ((Game.evac === 'active' || Game.evac === 'pickup') && play) {
+    const evacOn = (Game.evac === 'active' || Game.evac === 'pickup') && play;
+    document.body.classList.toggle('evac', evacOn);
+    if (evacOn) {
       const pick = Game.evac === 'pickup';
       e.evac.style.display = 'block'; e.evac.classList.toggle('out', pick);
       e.evac.textContent = pick ? t('evac.wait') : t('evac.count', { n: Math.ceil(Game.evacT) });

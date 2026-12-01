@@ -137,6 +137,10 @@
 
   /* 選單開著時：藏起遊戲中的介面 */
   body.menu #hud, body.menu #bar, body.menu #stick, body.menu #minimap, body.menu #ticker, body.menu #report, body.menu #pbar{display:none !important}
+  /* 救援倒數階段：隱藏零件、屍腦與上方訊息／進化提示，只留倒數文字框 */
+  body.evac #sParts, body.evac #brainStat, body.evac #ticker, body.evac #report{display:none !important}
+  body.evac #evac{top:calc(env(safe-area-inset-top,0px) + 52px)}
+  body.evac:not(.touch) #evac{top:calc(env(safe-area-inset-top,0px) + 74px)}
 
   /* ---------- 全螢幕畫面共用 ---------- */
   .screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:10}

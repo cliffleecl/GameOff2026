@@ -63,7 +63,16 @@ Object.assign(Game, {
         const zb = Z[b], dx = zb.x - za.x, dy = zb.y - za.y;
         if (Math.abs(dx) > 1 || Math.abs(dy) > 1) continue;
         const d = Math.hypot(dx, dy), m = za.r + zb.r;
-        if (d < m && d > 1e-4) { const p = (m - d) / 2 / d; za.x -= dx * p; za.y -= dy * p; zb.x += dx * p; zb.y += dy * p; }
+        if (d < m && d > 1e-4) {
+          const ov = (m - d) / d, ba = za.type === 'breaker', bb = zb.type === 'breaker';
+          if (ba !== bb) {
+            const other = ba ? zb : za, sgn = ba ? 1 : -1;
+            other.x += dx * ov * sgn * 1.1; other.y += dy * ov * sgn * 1.1;
+            other.kx = (dx / d) * sgn * 2.2; other.ky = (dy / d) * sgn * 2.2;
+          } else {
+            const p = ov / 2; za.x -= dx * p; za.y -= dy * p; zb.x += dx * p; zb.y += dy * p;
+          }
+        }
       }
       const dx = za.x - P.x, dy = za.y - P.y, d = Math.hypot(dx, dy), m = za.r + P.r;
       if (d < m && d > 1e-4) { za.x += dx / d * (m - d); za.y += dy / d * (m - d); }
