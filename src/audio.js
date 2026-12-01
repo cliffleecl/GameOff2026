@@ -13,6 +13,7 @@ export const Sound = {
   cd: {}, stepT: 0,
   amb: null,   // BGM 載入前的夜晚氛圍墊底
   bgm: { loaded: false, mode: null, tracks: {} },   // 'main' (NightChase) / 'evac' (Escape)
+  sfx: {},     // 結算等單次音效檔（mission_completed.ogg / game_over.ogg）
 
   init() {
     this.muted = store.get(LS_MUTE) === '1';
@@ -95,8 +96,28 @@ export const Sound = {
         this.bgm.loaded = true;
       } catch { /* 載入失敗時退回原本氛圍音 */ }
     };
+    const loadSfx = async (key, url) => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        this.sfx[key] = await this.ctx.decodeAudioData(await res.arrayBuffer());
+      } catch { /* 載入或解碼失敗時保留原本合成音效備援 */ }
+    };
     loadOne('main', './audio/night-chase.mp3');
     loadOne('evac', './audio/escape.mp3');
+    loadSfx('win', './audio/mission_completed.ogg');
+    loadSfx('lose', './audio/game_over.ogg');
+  },
+
+  /** 播放已解碼的單次音效檔 */
+  playClip(buf, vol = 0.7) {
+    if (!buf || this.muted || !this.ctx || this.ctx.state !== 'running') return false;
+    const g = this.ctx.createGain();
+    g.gain.value = vol;
+    g.connect(this.master);
+    const s = this.ctx.createBufferSource();
+    s.buffer = buf; s.connect(g); s.start(0);
+    return true;
   },
 
   /** 遊戲開始／重新開始時，將背景音樂重置回第 0 秒從頭播放 */
@@ -372,13 +393,14 @@ export const Sound = {
 
   over(win) {
     if (!this.ready('over', 0.4)) return;
+    if (this.playClip(this.sfx[win ? 'win' : 'lose'], 0.7)) return;
     if (win) {
-      // 撤離成功：溫暖明亮的凱旋和弦
+      // 撤離成功：溫暖明亮的凱旋和弦（音效檔未載入時的備援）
       [392, 493.88, 587.33, 783.99].forEach((f, i) => {
         this.tone('triangle', f, f, 0.75, 0.14, { delay: i * 0.1, attack: 0.03 });
       });
     } else {
-      // 被抓到了：沉重下降終止音
+      // 被抓到了：沉重下降終止音（音效檔未載入時的備援）
       this.tone('sawtooth', 130.8, 55, 0.7, 0.22, { filter: { type: 'lowpass', freq: 360 } });
       this.tone('triangle', 155.6, 73.4, 0.75, 0.14, { delay: 0.08, filter: { type: 'lowpass', freq: 420 } });
       this.noise(0.35, 0.16, { type: 'lowpass', f0: 500, f1: 120 });

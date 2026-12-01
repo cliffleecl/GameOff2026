@@ -17,6 +17,7 @@ Object.assign(Game, {
       this.evac = 'active'; this.evacT = E.time; this.spotted = true;
       this.materials = CFG.MAX_MATERIALS;
       this.hordeQueue += E.horde; this.hordeDir = Math.random() * Math.PI * 2;
+      this.wakeAllWanderers();
       FX.evac('start');
     } else if (this.evac === 'active') {
       this.evacT -= dt;
@@ -39,8 +40,10 @@ Object.assign(Game, {
       if (c && c.type === 'bait' && (c.life -= dt) <= 0) Grid.remove(i);
     }
     const Z = this.zombies, P = this.player, S = CFG.SPAWN;
+    const evacChase = this.evac === 'active' || this.evac === 'pickup';
     for (const z of Z.slice()) {
       if (z.dead) continue;
+      if (evacChase && z.mode === 'wander') { z.mode = z.type === 'tracker' ? 'predict' : 'chase'; z.repath = 0; }
       this.updateZombie(z, dt);
       const d = Math.hypot(z.x - P.x, z.y - P.y);
       // 躲到廢墟後面：追兵在近處看過你、接著連續 2.5 秒看不到 → 算一次「靠視線甩掉」
@@ -51,11 +54,11 @@ Object.assign(Game, {
       }
       if (d < 2) z.close = true;
       else if (z.close && d > 8) { z.close = false; Memory.wEscape++; this.period.escapes++; this.stats.escapes++; this.period.esc[z.type]++; }
-      // 殭屍殺不死：跟丟你太久就散掉
+      // 殭屍殺不死：跟丟你太久就散掉（撤離最後 30 秒不散掉，全員繼續追）
       const lost = d > 14 && z.mode !== 'ambush' && z.mode !== 'wander';
       z.lostT = lost ? z.lostT + dt : 0;
       z.farT = d > S.despawnDist && z.mode !== 'ambush' && z.mode !== 'wander' ? z.farT + dt : 0;
-      if (z.farT > 6 || z.lostT > S.loseT) { if (CFG.WANDER.revert) this.makeWanderer(z); else this.despawn(z); }
+      if (!evacChase && (z.farT > 6 || z.lostT > S.loseT)) { if (CFG.WANDER.revert) this.makeWanderer(z); else this.despawn(z); }
     }
     const PUSH_PRIO = { breaker: 4, runner: 3, tracker: 2, rusher: 1 };
     for (let a = 0; a < Z.length; a++) {
@@ -88,6 +91,7 @@ Object.assign(Game, {
       Memory.commit(this.period, Grid.count('obstacle'));
       lines.unshift({ t: this.compositionLine(), c: 'comp' });
       const grew = this.evolvedTypes();
+      this.shiftWanderers(grew);
       this.newPeriod();
       FX.report(Memory.updates, lines, grew);
     }

@@ -9,6 +9,7 @@ import { I18N, LANGS, t, guessLang } from './i18n.js';
 import { ICONS } from './icons.js';
 import { buildHowto, HOWTO_PAGES } from './howto.js';
 import { Sound } from './audio.js';
+import { Stats } from './stats.js';
 
 const LS_LANG = 'bs-lang';
 const store = {   // localStorage 可能被擋（無痕、iframe），讀寫都包起來
@@ -26,7 +27,7 @@ export const UI = {
     const $ = id => document.getElementById(id);
     for (const id of ['pbar', 'pfill', 'mfill', 'mseg', 'vTime', 'ticker', 'report', 'rTitle', 'rBody', 'builds', 'minimap', 'arPart', 'arRadio',
                       'evac', 'brainFill', 'brainStat', 'sParts', 'title', 'howto', 'pause', 'result', 'btnStart', 'btnHow', 'btnLang', 'btnHowBack',
-                      'btnPause', 'btnResume', 'btnPauseRestart', 'btnPauseMenu', 'btnMute', 'muteLabel',
+                      'btnPause', 'btnResume', 'btnPauseRestart', 'btnPauseMenu', 'btnMute', 'muteLabel', 'btnTitleMute',
                       'btnAgain', 'btnMenu', 'resTitle', 'resTag', 'resStats', 'resComp', 'hwPages', 'hwTabs', 'hwDots', 'hwPrev', 'hwNext']) this.el[id] = $(id);
     const e = this.el;
     // 圖示：data-icon="clock" → 換成 SVG
@@ -37,10 +38,12 @@ export const UI = {
     const segs = Math.round(CFG.MAX_MATERIALS / CFG.ITEM_COST);
     e.mseg.innerHTML = '<i></i>'.repeat(Math.max(0, segs - 1));
 
-    // 音效初始化與暫停選單內的靜音開關
+    // 音效初始化與靜音開關（標題左下角＋暫停選單）
     Sound.init();
     this.syncMute();
-    e.btnMute && e.btnMute.addEventListener('click', () => { Sound.toggle(); this.syncMute(); Sound.click(); });
+    const onMute = () => { Sound.toggle(); this.syncMute(); Sound.click(); };
+    e.btnMute && e.btnMute.addEventListener('click', onMute);
+    e.btnTitleMute && e.btnTitleMute.addEventListener('click', onMute);
     e.btnPause && e.btnPause.addEventListener('click', () => { Sound.click(); this.pause(); });
     e.btnResume && e.btnResume.addEventListener('click', () => { Sound.click(); this.resume(); });
     e.btnPauseRestart && e.btnPauseRestart.addEventListener('click', () => { Sound.click(); this.restart(true); });
@@ -69,11 +72,14 @@ export const UI = {
   },
 
   syncMute() {
-    const e = this.el;
-    if (!e.btnMute) return;
-    e.btnMute.classList.toggle('muted', Sound.muted);
-    e.btnMute.querySelector('.ico').innerHTML = ICONS[Sound.muted ? 'soundOff' : 'soundOn'];
-    if (e.muteLabel) e.muteLabel.textContent = t(Sound.muted ? 'btn.soundOff' : 'btn.soundOn');
+    const e = this.el, ico = ICONS[Sound.muted ? 'soundOff' : 'soundOn'], label = t(Sound.muted ? 'btn.soundOff' : 'btn.soundOn');
+    for (const b of [e.btnMute, e.btnTitleMute]) {
+      if (!b) continue;
+      b.classList.toggle('muted', Sound.muted);
+      b.querySelector('.ico').innerHTML = ico;
+      b.setAttribute('aria-label', label);
+    }
+    if (e.muteLabel) e.muteLabel.textContent = label;
   },
 
   /* ---------- 畫面切換：title／howto／pause／result／null（遊戲中） ---------- */
@@ -112,11 +118,7 @@ export const UI = {
   /** 從標題進場：鏡頭從標題鏡位滑到遊玩鏡位；「再玩一次」直接切過去 */
   start() { const fromTitle = this.screen === 'title'; Sound.restartBgm(); this.show(null); Game.begin(); if (fromTitle) View.startIntro(); else View.camSnap = true; },
   restart(play) {
-    for (const o of View.zMap.values()) View.scene.remove(o.g);
-    for (const o of View.sMap.values()) View.scene.remove(o.g);
-    for (const o of View.scMap.values()) View.scene.remove(o.g);
-    for (const c of View.corpses) View.scene.remove(c.o.g);
-    View.zMap.clear(); View.sMap.clear(); View.scMap.clear(); View.corpses = []; gameTimers.length = 0;
+    View.clearEntities(); Stats.resetPeaks(); gameTimers.length = 0;
     Game.reset(); View.buildRocks(); View.drawOverlay(); View.resetEvac && View.resetEvac(); this.hideReport();
     this.lastParts = -1; this.lastMat = -1;
     if (play) this.start(); else this.show('title');
@@ -162,11 +164,13 @@ export const UI = {
 
   /* ---------- 結算 ---------- */
   over(win) {
+    Sound.over(win);
     this.lastWin = win;
     const e = this.el;
     e.result.className = 'screen ' + (win ? 'win' : 'lose');
     e.resTitle.textContent = t(win ? 'res.win' : 'res.lose');
-    e.resTag.textContent = t(win ? 'res.winTag' : 'res.loseTag');
+    e.resTag.hidden = win;
+    e.resTag.textContent = win ? '' : t('res.loseTag');
     const stats = [
       ['res.time', fmtTime(Game.time)],
       ['res.parts', Game.parts],

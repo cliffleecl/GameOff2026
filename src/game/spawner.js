@@ -17,6 +17,18 @@ Object.assign(Game, {
     for (const t of TYPES) { r -= w[t]; if (r <= 0) return t; }
     return 'rusher';
   },
+  /** 達總數上限時挑最該回收的殭屍：優先挑遊蕩中、且在視野外／最遠的個體 */
+  pickRecycleTarget() {
+    const P = this.player;
+    let best = null, bs = -Infinity;
+    for (const z of this.zombies) {
+      const d = Math.hypot(z.x - P.x, z.y - P.y);
+      const hidden = d > 12 || !sight(z.x, z.y, P.x, P.y);
+      const score = d + (z.mode === 'wander' ? 100 : 0) + (hidden ? 50 : 0);
+      if (score > bs) { bs = score; best = z; }
+    }
+    return best;
+  },
   spawnZombie(type, dir, at) {
     const S = CFG.SPAWN, P = this.player, def = CFG.ZOMBIE[type];
     let x = -1, y = -1;
@@ -28,6 +40,10 @@ Object.assign(Game, {
         if (inB(cx, cy) && !Grid.blocks(idx(cx, cy), false)) { x = cx; y = cy; break; }
       }
       if (x < 0) return null;
+    }
+    if (S.totalCap > 0 && this.zombies.length >= S.totalCap) {
+      const old = this.pickRecycleTarget();
+      if (old) this.despawn(old);
     }
     const z = { id: this.nextId++, type, def, x: x + 0.5, y: y + 0.5, r: def.radius, vault: type === 'runner',
                 cell: idx(x, y), path: [], pi: 0, mvx: 0, mvy: 0, repath: 0, atkCd: 0.6, kx: 0, ky: 0, slow: 0, stun: 0, flash: 0,
@@ -61,6 +77,26 @@ Object.assign(Game, {
   aliveCap() { const S = CFG.SPAWN; return Math.min(S.maxAlive, Math.floor(S.aliveBase + S.alivePerMin * this.minutes()) + (this.evac === 'active' || this.evac === 'pickup' ? CFG.EVAC.extraCap : 0)); },
   /** 讓殭屍進入遊蕩狀態：在 home 附近慢慢晃，看到你才追 */
   makeWanderer(z) { if (!z) return; z.mode = 'wander'; z.home = cellOf(z.x, z.y); z.roam = -1; z.lastSeen = null; z.lostT = 0; z.farT = 0; z.close = false; z.repath = 0; },
+  /** 進化時把畫面外的遊蕩殭屍換成剛變多（或依新權重）的類型，讓演化立刻有感 */
+  shiftWanderers(grew) {
+    const P = this.player;
+    for (const z of this.zombies) {
+      if (z.mode !== 'wander') continue;
+      if (Math.hypot(z.x - P.x, z.y - P.y) <= 12) continue;
+      const nt = grew && grew.length ? grew[Math.random() * grew.length | 0] : this.rollType(true);
+      if (nt === z.type) continue;
+      z.type = nt; z.def = CFG.ZOMBIE[nt]; z.r = z.def.radius; z.vault = nt === 'runner';
+      z.repath = 0; resolve(z);
+    }
+  },
+  /** 撤離最後 30 秒：場上所有遊蕩殭屍立刻朝玩家衝過來 */
+  wakeAllWanderers() {
+    for (const z of this.zombies) {
+      if (z.mode !== 'wander') continue;
+      z.mode = z.type === 'tracker' ? 'predict' : 'chase';
+      z.alertT = 0.9; z.repath = 0; z.lostT = 0; z.farT = 0;
+    }
+  },
   /** 被看到了：這隻開始追；第一次被發現時，屍群才開始派追兵 */
   spot(z) {
     z.mode = z.type === 'tracker' ? 'predict' : 'chase'; z.alertT = 0.9; z.repath = 0; FX.alert(z);
