@@ -17,11 +17,15 @@ function setup() {
 beforeEach(setup);
 afterEach(restoreRandom);
 
-/** 只跑玩家和指定殭屍（不生新殭屍），回傳玩家剩下的血 */
+/** 只跑玩家和指定殭屍（不生新殭屍），回傳過程中玩家最低血量 */
 function runFor(sec, zs) {
   const dt = 1 / 30;
-  for (let t = 0; t < sec; t += dt) { Game.updatePlayer(dt); for (const z of zs) Game.updateZombie(z, dt); }
-  return Game.player.hp;
+  let minHp = Game.player.hp;
+  for (let t = 0; t < sec; t += dt) {
+    Game.updatePlayer(dt); for (const z of zs) Game.updateZombie(z, dt);
+    if (Game.player.hp < minHp) minHp = Game.player.hp;
+  }
+  return minHp;
 }
 
 describe('站在矮牆上', () => {
