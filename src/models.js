@@ -620,6 +620,34 @@ export function trapGeo() {
   return merge(P);
 }
 
+/** 誘餌：一塊帶骨的肉（合併為單一幾何，避免每次丟誘餌都新建並洩漏幾何） */
+export function baitGeo() {
+  const MEAT = 0xb8452f, FAT = 0xe9a48c, BONE = 0xf1e9d6;
+  const P = [
+    part(SPH(0.22, 10, 8), MEAT, [0, 0, 0], [0, 0, 0], [1.25, 0.8, 1]),
+    part(SPH(0.1, 8, 6), FAT, [0.08, 0.1, 0.1]),
+    part(CYL(0.035, 0.035, 0.34, 6), BONE, [0.36, 0, 0], [0, 0, Math.PI / 2]),
+    part(SPH(0.055, 6, 5), BONE, [0.53, 0, -0.05]),
+    part(SPH(0.055, 6, 5), BONE, [0.53, 0, 0.05]),
+  ];
+  return merge(P);
+}
+
+/** 營火底座：4 根木柴＋8 顆圍石合併成單一幾何（12 draw call → 1） */
+export function campfireGeo() {
+  const WOOD = 0x4a3222, STONE = 0x55575f, P = [];
+  for (let k = 0; k < 4; k++) {
+    const log = CYL(0.06, 0.07, 0.75, 6);
+    log.rotateX(Math.PI / 2 - 0.35);
+    P.push(part(log, WOOD, [0, 0.12, 0], [0, k * Math.PI / 2 + 0.4, 0]));
+  }
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * Math.PI * 2;
+    P.push(part(new THREE.DodecahedronGeometry(0.1, 0), STONE, [Math.cos(a) * 0.45, 0.06, Math.sin(a) * 0.45], [a, a * 2, 0]));
+  }
+  return merge(P);
+}
+
 /** 地上的雜草 */
 export function weedGeo() {
   const P = [];
