@@ -73,10 +73,17 @@ export const View = {
     this.fireLight = new THREE.PointLight(0xff8830, 2.5, 9.5, 1.3); this.scene.add(this.fireLight);
     // 即時光源只留這 5 個（環境、月光、手電筒、身邊暖光、營火）：每多一個光源，每個像素都要多算一次，手機最吃這個。
     // 無線電燈光、直升機探照燈改用「地面發光貼圖」假裝，看起來差不多、幾乎不花效能。
-    const gc = document.createElement('canvas'); gc.width = gc.height = 64; const gg = gc.getContext('2d');
-    const grd = gg.createRadialGradient(32, 32, 0, 32, 32, 32); grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.4, 'rgba(255,255,255,.35)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
-    gg.fillStyle = grd; gg.fillRect(0, 0, 64, 64);
-    this.glowTex = new THREE.CanvasTexture(gc);
+    // 發光貼圖：純數學計算的平滑徑向漸層（DataTexture），避免 iOS Canvas2D 漸層抖動
+    const gs = 64, gData = new Uint8Array(gs * gs * 4);
+    for (let y = 0; y < gs; y++) for (let x = 0; x < gs; x++) {
+      const dx = (x + 0.5) / gs * 2 - 1, dy = (y + 0.5) / gs * 2 - 1;
+      const d = Math.min(1, Math.hypot(dx, dy)), a = Math.pow(1 - d, 2.2);
+      const p = (y * gs + x) * 4;
+      gData[p] = gData[p + 1] = gData[p + 2] = 255; gData[p + 3] = Math.round(a * 255);
+    }
+    this.glowTex = new THREE.DataTexture(gData, gs, gs, THREE.RGBAFormat);
+    this.glowTex.minFilter = this.glowTex.magFilter = THREE.LinearFilter;
+    this.glowTex.needsUpdate = true;
     this.makeShared(); this.makeArena(); this.makePlayer(); this.makePools(); this.makeSpeedLines(); this.makeOverlay(); this.makeRadio(); this.makeHeli(); this.prewarmPools();
     // 霧團貼圖：柔邊圓形，全部 34 團合併成單一 InstancedMesh（34 draw call → 1）
     const fc = document.createElement('canvas'); fc.width = fc.height = 64; const fg = fc.getContext('2d');
