@@ -179,6 +179,16 @@ export const View = {
 
   /** 每局重建：把 Grid.rock 群組為商店、住家、廢棄汽車、街頭小亭與雜物堆；Grid.low 畫成水泥護欄與沙包；
    *  全部用 InstancedMesh 批次繪製（維持低 draw call），且嚴格貼齊原本格子碰撞範圍。 */
+  hideLow(i) {
+    const ref = this.lowRefs && this.lowRefs.get(i);
+    if (!ref) return;
+    const anyLeft = ref.cells.some(c => Grid.low[c]);
+    const mat = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ref.rot);
+    const sc = anyLeft ? new THREE.Vector3(ref.scale.x, ref.scale.y * 0.45, ref.scale.z) : new THREE.Vector3(0, 0, 0);
+    mat.compose(ref.pos, q, sc);
+    ref.mesh.setMatrixAt(ref.k, mat);
+    ref.mesh.instanceMatrix.needsUpdate = true;
+  },
   buildRocks() {
     for (const m of this.envMeshes || []) { this.scene.remove(m); m.dispose && m.dispose(); }
     this.envMeshes = [];
@@ -201,12 +211,13 @@ export const View = {
 
     const E = this.envGeo, mat = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     const inst = (geo, list, shadow) => {
-      if (!list.length) return;
+      if (!list.length) return null;
       const m = new THREE.InstancedMesh(geo, E.mat, list.length);
       list.forEach((o, k) => { q.setFromAxisAngle(up, o.rot); mat.compose(o.pos, q, o.scale); m.setMatrixAt(k, mat); m.setColorAt(k, o.col); });
       m.count = list.length; m.castShadow = shadow; m.receiveShadow = true;
       m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
       this.scene.add(m); this.envMeshes.push(m);
+      return m;
     };
 
     // 都市建築色盤（冷灰混凝土、暗紅磚、暖灰灰泥、藍灰店面）與可翻越廢棄轎車色盤
@@ -279,6 +290,7 @@ export const View = {
     ruins.forEach((list, k) => inst(E.ruins[k], list, true));
 
     // 矮牆（可翻越 Grid.low）：連續 2×1 格優先做成可翻越的「低矮廢棄小轎車」，其餘做成紐澤西水泥護欄與沙包
+    this.lowRefs = new Map();
     const lowUsed = new Uint8Array(N);
     const cars = [], sand = [], barriers = [];
     for (let y = 0; y < R; y++) {
@@ -298,7 +310,7 @@ export const View = {
           const [wx, wz] = W2(gx, gy);
           const flip = hash01(i0, 23) < 0.5 ? 0 : Math.PI;
           const jitter = (hash01(i0, 37) - 0.5) * 0.14;
-          cars.push({ pos: new THREE.Vector3(wx, 0, wz), rot: (horiz ? 0 : Math.PI / 2) + flip + jitter, scale: new THREE.Vector3(1, 1, 1), col: pickCol(CAR_COLS, i0, 0.08) });
+          cars.push({ pos: new THREE.Vector3(wx, 0, wz), rot: (horiz ? 0 : Math.PI / 2) + flip + jitter, scale: new THREE.Vector3(1, 1, 1), col: pickCol(CAR_COLS, i0, 0.08), cells: [i0, i1] });
         }
       }
     }
@@ -308,14 +320,18 @@ export const View = {
       const horiz = (inB(x0 - 1, y0) && Grid.low[idx(x0 - 1, y0)]) || (inB(x0 + 1, y0) && Grid.low[idx(x0 + 1, y0)]);
       const rot = (horiz ? 0 : Math.PI / 2) + (hash01(i, 9) - 0.5) * 0.08;
       if (nearRoad(x0, y0) || hash01(i, 53) < 0.55) {
-        barriers.push({ pos: new THREE.Vector3(x, 0, z), rot, scale: new THREE.Vector3(1, 0.96 + hash01(i, 4) * 0.1, 1), col: new THREE.Color().setHSL(0.6, 0.08, 0.52 + hash01(i, 9) * 0.08) });
+        barriers.push({ pos: new THREE.Vector3(x, 0, z), rot, scale: new THREE.Vector3(1, 0.96 + hash01(i, 4) * 0.1, 1), col: new THREE.Color().setHSL(0.6, 0.08, 0.52 + hash01(i, 9) * 0.08), cells: [i] });
       } else {
-        sand.push({ pos: new THREE.Vector3(x, 0, z), rot, scale: new THREE.Vector3(1, 0.95 + hash01(i, 4) * 0.14, 1), col: new THREE.Color().setHSL(0.1, 0.28, 0.5 + hash01(i, 9) * 0.08) });
+        sand.push({ pos: new THREE.Vector3(x, 0, z), rot, scale: new THREE.Vector3(1, 0.95 + hash01(i, 4) * 0.14, 1), col: new THREE.Color().setHSL(0.1, 0.28, 0.5 + hash01(i, 9) * 0.08), cells: [i] });
       }
     }
-    inst(E.car, cars, true);
-    inst(E.sand, sand, true);
-    inst(E.barrier, barriers, true);
+    const regLow = (mesh, list) => mesh && list.forEach((o, k) => {
+      const ref = { mesh, k, pos: o.pos, rot: o.rot, scale: o.scale, cells: o.cells };
+      for (const c of o.cells) this.lowRefs.set(c, ref);
+    });
+    regLow(inst(E.car, cars, true), cars);
+    regLow(inst(E.sand, sand, true), sand);
+    regLow(inst(E.barrier, barriers, true), barriers);
 
     // 碎石：撒在建築與廢墟旁的空地上（純裝飾，不擋路）
     const rub = [], bushes = [];
@@ -758,7 +774,12 @@ export const View = {
       Sound.horde(warn);
     };
     FX.report = (n, lines, grew) => { UI.showReport(n, lines, grew); this.drawOverlay(); Sound.evo(); };
-    FX.broke = () => { if (Feel.shake) this.shake = Math.max(this.shake, 0.15); Sound.broke(); };
+    FX.broke = (i, type) => {
+      if (Feel.shake) this.shake = Math.max(this.shake, 0.15);
+      if (Feel.hitfx && i !== undefined) this.dustPuff(ix(i) + 0.5, iy(i) + 0.5, 8);
+      if (type === 'low') this.hideLow(i);
+      Sound.broke();
+    };
     FX.evac = k => { UI.alarm(tr(k === 'start' ? 'evac.start' : 'evac.pickup')); if (Feel.shake) this.shake = 0.3; Sound.evac(k); };
     FX.msg = (m, dur) => UI.msg(m, dur);
     // 結束：贏了先看直升機把你載走，輸了停一下再出結算

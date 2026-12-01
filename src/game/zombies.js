@@ -18,7 +18,7 @@ Object.assign(Game, {
       let c = 1 + hash01(i, z.seed) * 0.6;
       const cell = Grid.cells[i];
       if (Game.knowsTrap(z) && cell && cell.type === 'trap') c += 8;          // 認得陷阱：任何陷阱都繞開
-      if (Grid.low[i]) { if (t === 'vaulter') c += z.def.vaultCost; else return Infinity; }   // 矮牆：只有跑酷型過得去
+      if (Grid.low[i]) { if (t === 'vaulter') c += z.def.vaultCost; else if (t === 'breaker') c += z.def.wallCost; else return Infinity; }   // 矮牆：跑酷可翻、拆除可砸爆
       else if (Grid.isObstacle(i)) {
         if (t === 'breaker') c += z.def.wallCost;
         else if (t === 'vaulter') c += z.def.vaultCost;
@@ -167,11 +167,11 @@ Object.assign(Game, {
         z.moving = false; return;
       }
       if (Grid.blocks(next, z.vault)) {
-        const s = Grid.cells[next];
-        if (!s || z.type !== 'breaker') { z.repath = 0; z.pi = z.path.length; return; }
+        const s = Grid.cells[next], isLow = Grid.low[next] === 1;
+        if ((!s && !isLow) || z.type !== 'breaker') { z.repath = 0; z.pi = z.path.length; return; }
         z.attacking = true; z.moving = false; z.mvx = z.mvy = 0; z.dir = Math.atan2(iy(next) + 0.5 - z.y, ix(next) + 0.5 - z.x);
-        s.hp -= z.def.wallDps * dt;
-        if (s.hp <= 0) this.destroyStructure(next);
+        if (s) { s.hp -= z.def.wallDps * dt; if (s.hp <= 0) this.destroyStructure(next); }
+        else { Grid.lowHp[next] -= z.def.wallDps * dt; if (Grid.lowHp[next] <= 0) this.destroyLow(next); }
         return;
       }
       tx = ix(next) + 0.5; ty = iy(next) + 0.5;
@@ -250,6 +250,12 @@ Object.assign(Game, {
     const s = Grid.cells[i]; if (!s) return;
     Grid.remove(i);
     FX.broke(i, s.type);
+    for (const z of this.zombies) z.repath = 0;
+  },
+  destroyLow(i) {
+    if (!Grid.low[i]) return;
+    Grid.breakLow(i);
+    FX.broke(i, 'low');
     for (const z of this.zombies) z.repath = 0;
   },
   despawn(z) { z.dead = true; const i = this.zombies.indexOf(z); if (i >= 0) this.zombies.splice(i, 1); FX.despawn(z); },

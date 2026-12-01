@@ -4,7 +4,8 @@ import { CFG, C, R, N, idx, ix, iy, inB, clamp, rnd, cellOf, DIR4, DIR8, RADIO, 
 /* ============================== Grid ============================== */
 export const Grid = {
   cells: new Array(N).fill(null), rock: new Uint8Array(N),
-  low: new Uint8Array(N),           // 場景裡的矮牆：你和跑酷殭屍跨得過，其他殭屍過不去，也拆不掉
+  low: new Uint8Array(N),           // 場景裡的矮牆：你和跑酷殭屍跨得過，拆除型也能砸爆
+  lowHp: new Float32Array(N),
   reset() { this.cells.fill(null); },
   isObstacle(i) { const c = this.cells[i]; return !!c && c.type === 'obstacle'; },
   /** vault = 這個實體能不能跨越障礙（玩家、跑酷殭屍） */
@@ -15,9 +16,10 @@ export const Grid = {
   free(i) { return !this.rock[i] && !this.low[i] && !this.cells[i]; },
   place(i, type) { const d = CFG.BUILD[type]; this.cells[i] = { type, hp: d.hp || 0, uses: d.uses || 0, life: d.life || 0 }; },
   remove(i) { this.cells[i] = null; },
+  breakLow(i) { this.low[i] = 0; this.lowHp[i] = 0; },
   count(type) { let n = 0; for (const c of this.cells) if (c && (!type || c.type === type)) n++; return n; },
   generate() {
-    const M = CFG.MAP, rock = this.rock, low = this.low; rock.fill(0); low.fill(0);
+    const M = CFG.MAP, rock = this.rock, low = this.low; rock.fill(0); low.fill(0); this.lowHp.fill(0);
     const nearRadio = (x, y) => Math.hypot(x + 0.5 - RADIO.x, y + 0.5 - RADIO.y) < M.clearRadius;
     for (let k = 0; k < M.blobs; k++) {
       let x = Math.random() * C | 0, y = Math.random() * R | 0;
@@ -35,6 +37,9 @@ export const Grid = {
     }
     const seen = new Uint8Array(N), q = [cellOf(RADIO.x, RADIO.y)]; seen[q[0]] = 1;
     while (q.length) { const c = q.pop(); for (const [dx, dy] of DIR4) { const x = ix(c) + dx, y = iy(c) + dy; if (!inB(x, y)) continue; const n = idx(x, y); if (!seen[n] && !rock[n] && !low[n]) { seen[n] = 1; q.push(n); } } }
-    for (let i = 0; i < N; i++) if (!seen[i] && !low[i]) rock[i] = 1;   // 不翻牆到不了的空地封起來，確保殭屍都追得到你
+    for (let i = 0; i < N; i++) {
+      if (!seen[i] && !low[i]) rock[i] = 1;   // 不翻牆到不了的空地封起來，確保殭屍都追得到你
+      if (low[i]) this.lowHp[i] = CFG.BUILD.obstacle.hp;
+    }
   },
 };
