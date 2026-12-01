@@ -93,8 +93,10 @@ export const UI = {
   start() { const fromTitle = this.screen === 'title'; Sound.restartBgm(); this.show(null); Game.begin(); if (fromTitle) View.startIntro(); else View.camSnap = true; },
   restart(play) {
     for (const o of View.zMap.values()) View.scene.remove(o.g);
+    for (const o of View.sMap.values()) View.scene.remove(o.g);
+    for (const o of View.scMap.values()) View.scene.remove(o.g);
     for (const c of View.corpses) View.scene.remove(c.o.g);
-    View.zMap.clear(); View.corpses = []; gameTimers.length = 0;
+    View.zMap.clear(); View.sMap.clear(); View.scMap.clear(); View.corpses = []; gameTimers.length = 0;
     Game.reset(); View.buildRocks(); View.drawOverlay(); View.resetEvac && View.resetEvac(); this.hideReport();
     this.lastParts = -1; this.lastMat = -1;
     if (play) this.start(); else this.show('title');

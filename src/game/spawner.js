@@ -36,12 +36,6 @@ Object.assign(Game, {
                 trapRoll: Math.random(),   // 個體差異：屍群「認得陷阱」的比例超過這個值，這隻就會繞開（見 knowsTrap）
                 dir: 0, moving: false, attacking: false, seed: Math.random() * 1e9 | 0, sense: 0.6 + Math.random() * 0.8 };
     this.zombies.push(z);
-    // 新類型第一次出現：提示牠的特性
-    if (this.phase === 'play' && !this.seenTypes[type]) {
-      this.seenTypes[type] = true;
-      const intro = type === 'rusher' ? null : t('intro.' + type);
-      if (intro) FX.msg(intro);
-    }
     return z;
   },
   /** 一般生成：類型照族群比例；部分個體再套用學到的戰術（埋伏、預判） */
