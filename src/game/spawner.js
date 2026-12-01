@@ -63,7 +63,7 @@ Object.assign(Game, {
   makeWanderer(z) { if (!z) return; z.mode = 'wander'; z.home = cellOf(z.x, z.y); z.roam = -1; z.lastSeen = null; z.lostT = 0; z.farT = 0; z.close = false; z.repath = 0; },
   /** 被看到了：這隻開始追；第一次被發現時，屍群才開始派追兵 */
   spot(z) {
-    z.mode = 'chase'; z.alertT = 0.9; z.repath = 0; FX.alert(z);
+    z.mode = z.type === 'pathfinder' ? 'predict' : 'chase'; z.alertT = 0.9; z.repath = 0; FX.alert(z);
     if (!this.spotted) { this.spotted = true; this.spawnT = 2; this.hordeT = CFG.HORDE.first; FX.msg(t('msg.spotted')); }
   },
   chasers() { let n = 0; for (const z of this.zombies) if (z.mode !== 'wander') n++; return n; },
@@ -94,7 +94,7 @@ Object.assign(Game, {
       if (this.hordeGap <= 0) {
         this.hordeGap = H.gap; this.hordeQueue--;
         const z = this.spawnZombie(this.rollType(), this.hordeDir);
-        if (z && z.type === 'pathfinder' && Math.random() < this.learnedRatio()) z.mode = 'predict';
+        if (z && z.type === 'pathfinder') z.mode = 'predict';
       }
     }
   },

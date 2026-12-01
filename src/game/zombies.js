@@ -31,7 +31,7 @@ Object.assign(Game, {
    *  繞路型天生繞開；盲衝型只學得到一半 */
   knowsTrap(z) { return knowsTrap(z); },   // 實作在 memory.js（physics.js 的路徑拉直也要用）
   predictPos(z) {
-    const P = this.player, sp = Math.hypot(P.mvx, P.mvy), lead = Memory.lead * (0.6 + z.sense * 0.5);
+    const P = this.player, sp = Math.hypot(P.mvx, P.mvy), lead = Math.max(Memory.lead, 0.85) * (0.75 + z.sense * 0.4);
     let a = sp > 0.5 ? Math.atan2(P.mvy, P.mvx) : Math.atan2(P.y - z.y, P.x - z.x);
     a += Memory.turnBias() * 0.5;
     const d = Math.max(sp, 2) * lead;
@@ -39,7 +39,7 @@ Object.assign(Game, {
   },
   planZombie(z) {
     const P = this.player, B = CFG.BUILD.bait;
-    z.repath = (z.type === 'vaulter' ? 0.4 : 0.6) + Math.random() * 0.3;
+    z.repath = (z.type === 'pathfinder' ? 0.35 : z.type === 'vaulter' ? 0.4 : 0.6) + Math.random() * 0.25;
     if (z.baitT >= 0 && !(Grid.cells[z.baitT] && Grid.cells[z.baitT].type === 'bait')) z.baitT = -1;
     let goal = cellOf(P.x, P.y);
     if (z.mode === 'wander' && z.baitT < 0) {
@@ -150,7 +150,11 @@ Object.assign(Game, {
     let tx, ty;
     if (z.mode === 'chase' && z.type !== 'rusher' && z.baitT < 0 && dp < 5 && clearLine(z.x, z.y, P.x, P.y, z.r * 0.8, z.vault) && !(this.knowsTrap(z) && lineHasTrap(z.x, z.y, P.x, P.y))) { tx = P.x; ty = P.y; }
     else if (z.mode === 'predict' && z.baitT < 0 && dp < 7) {
-      const p = dp <= 1.6 ? P : this.predictPos(z);
+      let p = P;
+      if (dp > 1.6) {
+        if (!z.predPos || (z.predT = (z.predT || 0) - dt) <= 0) { z.predPos = this.predictPos(z); z.predT = 0.5; }
+        p = z.predPos;
+      }
       if (clearLine(z.x, z.y, p.x, p.y, z.r * 0.8, z.vault) && !(this.knowsTrap(z) && lineHasTrap(z.x, z.y, p.x, p.y))) { tx = p.x; ty = p.y; }
     }
     if (tx === undefined) {
