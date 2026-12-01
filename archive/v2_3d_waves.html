@@ -773,14 +773,14 @@ const Game = {
     const top = Object.entries(zones).sort((a, b) => b[1] - a[1])[0];
     if (top && tot > 0) {
       const z = top[0];
-      out.push({ t: pick(`你最常待在${z}：下一波會有殭屍先去那裡埋伏。`, `${z}……牠常在那裡。去那裡等。`, `${z}。等。`) });
+      out.push({ t: pick(`你最常待在${z}：下一波會有殭屍先去那裡埋伏。`, `${z}……他常在那裡。去那裡等。`, `${z}。等。`) });
     }
     // 2. 逃跑方向
     let fs = 0, fb = 0;
     for (let k = 0; k < 8; k++) { fs += Memory.wFlee[k]; if (Memory.wFlee[k] > Memory.wFlee[fb]) fb = k; }
     if (fs > 1.5 && Memory.wFlee[fb] / fs > 0.25) {
       const d = ['往右', '往右下', '往下', '往左下', '往左', '往左上', '往上', '往右上'][(fb + (this.portrait ? 2 : 0)) % 8];
-      out.push({ t: pick(`被追的時候你習慣${d}跑：偵察殭屍會往那個方向包抄。`, `牠怕的時候……${d}跑。去堵。`, `${d}。堵。`) });
+      out.push({ t: pick(`被追的時候你習慣${d}跑：偵察殭屍會往那個方向包抄。`, `他怕的時候……${d}跑。去堵。`, `${d}。堵。`) });
     }
     // 3. 火力區
     if (s.towerKills.length >= 3) {
@@ -791,11 +791,11 @@ const Game = {
     // 4. 防禦依賴
     const tc = this.turretCount();
     if (tc >= 2 || s.turretDmg > 150)
-      out.push({ t: pick(`機槍塔打掉牠們 ${Math.round(s.turretDmg)} 點血：下一波拆牆殭屍會變多，而且直接去拆塔。`, '藍色的東西……很痛。先拆掉。', '拆。藍色。') });
+      out.push({ t: pick(`機槍塔打掉他們 ${Math.round(s.turretDmg)} 點血：下一波拆牆殭屍會變多，而且直接去拆塔。`, '藍色的東西……很痛。先拆掉。', '拆。藍色。') });
     else if (Memory.reliance * CFG.MEMORY.relianceDecay + s.turretDmg + Grid.count() * 8 > CFG.MEMORY.relianceThreshold)
       out.push({ t: pick('你很依賴牆和設施：拆牆殭屍會變多。', '牆……太多了。叫大的來。', '大的。來。') });
     // 5. 誘餌
-    if (s.baited >= 3 && L < 2) out.push({ t: pick(`${s.baited} 次被誘餌騙到：牠們還沒學會分辨。`, '黃色的……好香。', '') });
+    if (s.baited >= 3 && L < 2) out.push({ t: pick(`${s.baited} 次被誘餌騙到：他們還沒學會分辨。`, '黃色的……好香。', '') });
     if (!out.length) out.push({ t: pick('這一波沒學到什麼。', '……', '……') });
     return out;
   },
@@ -1176,7 +1176,7 @@ const UI = {
     e.oTag.textContent = win ? `撐過 8 波，剩下 ${Game.player.hp} 點生命。` : `倒在第 ${Game.wave} 波。`;
     e.oBody.innerHTML = '';
     const p = document.createElement('p');
-    p.textContent = win ? '屍群學了 8 波你的習慣，還是沒堵到你。' : '打開「記憶」看看：紫色是牠們記住你常待的地方。下次換個地方躲、換個方向逃。';
+    p.textContent = win ? '屍群學了 8 波你的習慣，還是沒堵到你。' : '打開「記憶」看看：紫色是他們記住你常待的地方。下次換個地方躲、換個方向逃。';
     e.oBody.appendChild(p);
     e.obtn.textContent = '再玩一次';
     e.overlay.classList.remove('hide');

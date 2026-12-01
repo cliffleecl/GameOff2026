@@ -67,7 +67,7 @@ Object.assign(Game, {
       }
       // 記錄放置方向：畫面上路障要轉成橫擋在你前方
       for (const c of placed) Grid.cells[c].face = Math.atan2(uy, ux);
-      // 放下的障礙跟殭屍重疊 → 撞到牠：往外彈開並暈眩一下
+      // 放下的障礙跟殭屍重疊 → 撞到他：往外彈開並暈眩一下
       const O = CFG.BUILD.obstacle;
       let bumped = 0;
       for (const z of this.zombies) {

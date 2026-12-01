@@ -35,7 +35,7 @@ Object.assign(Game, {
     }
     if (best < 0) best = this.randomFreeCell(() => true);
     this.part = { x: ix(best) + 0.5, y: iy(best) + 0.5 };
-    if (Memory.partGuard) {                     // 學會「牠一定會去拿零件」→ 零件旁先放守衛
+    if (Memory.partGuard) {                     // 學會「他一定會去拿零件」→ 零件旁先放守衛
       const n = Math.min(2, 1 + Math.floor(this.parts / 3));
       for (let k = 0, placed = 0; k < 16 && placed < n; k++) {
         const a = Math.random() * Math.PI * 2, r = rnd(1.5, 3);

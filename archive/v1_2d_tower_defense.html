@@ -303,7 +303,7 @@ const Memory = {
 const Path = {
   g: new Float32Array(N), came: new Int16Array(N), state: new Uint8Array(N),
 
-  /** 每隻殭屍固定的雜訊：讓牠們「判斷有誤差」、不會全走同一條線 */
+  /** 每隻殭屍固定的雜訊：讓他們「判斷有誤差」、不會全走同一條線 */
   noise(i, seed) {
     let h = Math.imul(i + 1, 374761393) + Math.imul(seed, 668265263);
     h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -685,7 +685,7 @@ const Game = {
     } else {
       UI.log('核心被摧毀。', 'bad');
       UI.showModal('lose', '核心被攻破', `倒在第 ${this.wave} 波`,
-        [{ t: '屍群找到了你的弱點。打開記憶熱圖，看看牠們記住了什麼。', c: 'mem' }], '重新開始', () => Game.reset());
+        [{ t: '屍群找到了你的弱點。打開記憶熱圖，看看他們記住了什麼。', c: 'mem' }], '重新開始', () => Game.reset());
     }
   },
 

@@ -159,14 +159,14 @@
   <div id="rotate"><div><span class="ph">📱</span><br>請把手機轉成橫向來玩</div></div>
   <div id="overlay"><div id="ocard">
     <h1 id="oTitle">Brain Shift</h1>
-    <div class="tag" id="oTag">你會翻牆，牠們會學。</div>
+    <div class="tag" id="oTag">你會翻牆，他們會學。</div>
     <div id="oBody">
       <p><b>你是跑酷專家。</b>殭屍殺不死，只能甩掉。矮牆和你放的障礙你都翻得過去，落地後會短暫加速；大部分殭屍翻不過。</p>
       <p><b>放的位置固定：</b>障礙放在你正前方（衝過去翻、甩開追兵），陷阱放在你腳下（你踩不會觸發，留給追兵）；誘餌是一塊肉，往前丟約 5 格，把附近的殭屍引過去。</p>
       <p><b>撿材料才能蓋東西。</b>金色箱子是材料，用來做障礙、陷阱、誘餌；越遠的箱子材料越多。</p>
       <p><b>集滿 6 個零件。</b>藍色光柱是無線電零件。集滿後回中央的無線電呼叫救援，撐 30 秒，再衝回無線電上直升機。</p>
-      <p><b>屍群會進化。</b>一開始多是紅色盲衝殭屍，會直線衝、會卡在障礙後。你用障礙，紫色拆除殭屍變多；你靠翻越甩掉牠們，青色跑酷殭屍變多；你用陷阱、誘餌、躲廢墟，黃色繞路殭屍變多。</p>
-      <p>你沒辦法打殭屍，被碰到就會受傷，只能靠跑、翻越和道具甩掉牠們。</p>
+      <p><b>屍群會進化。</b>一開始多是紅色盲衝殭屍，會直線衝、會卡在障礙後。你用障礙，紫色拆除殭屍變多；你靠翻越甩掉他們，青色跑酷殭屍變多；你用陷阱、誘餌、躲廢墟，黃色繞路殭屍變多。</p>
+      <p>你沒辦法打殭屍，被碰到就會受傷，只能靠跑、翻越和道具甩掉他們。</p>
       <p><b>手機：</b>轉成橫向，左手按住左半邊畫面是虛擬搖桿，右手按道具。<b>電腦：</b>WASD 或滑鼠點地面移動，1–3 丟設施，F 加速，H 記憶。</p>
     </div>
     <button id="obtn">開始</button>
@@ -178,7 +178,7 @@
 'use strict';
 /* =====================================================================
  * Brain Shift v4 — 跑酷版（以 v3 搜刮版為基礎）
- *   玩家不能殺殭屍，只能用自己跨得過的障礙、陷阱、誘餌甩掉牠們。
+ *   玩家不能殺殭屍，只能用自己跨得過的障礙、陷阱、誘餌甩掉他們。
  *   四種殭屍＝四種破解障礙的方式；屍群依你的打法「進化」族群比例。
  * 以下為 v3 原說明：
  * 核心改動：沒有擊殺獎勵、沒有被動收入、沒有波次。
@@ -206,7 +206,7 @@ const CFG = {
            aliveBase: 3, alivePerMin: 2, maxAlive: 32, despawnDist: 22, loseT: 12, rusherOnly: 45 },
   HORDE: { first: 75, every: 80, warn: 6, base: 6, per: 2, gap: 0.3 },
   EVAC: { time: 30, radius: 4, pickupR: 1.6, spawnMul: 1.5, horde: 6, extraCap: 6 },
-  // 開場散布的遊蕩殭屍：被牠們看到之前，不會有追兵生成
+  // 開場散布的遊蕩殭屍：被他們看到之前，不會有追兵生成
   WANDER: { count: 6, minDist: 12, sight: 5, speedMul: 0.4, homeRadius: 4, revert: true },   // revert：被甩掉的追兵回到遊蕩，而不是消失
   MAP: { blobs: 28, blobLen: [6, 16], segments: 16, segLen: [3, 7], lowShare: 0.5, clearRadius: 5 },
   BUILD: {
@@ -372,7 +372,7 @@ const Memory = {
   },
   turnBias() { const s = this.turn[0] + this.turn[1] + this.turn[2]; return s > 0 ? (this.turn[2] - this.turn[0]) / s * 0.9 : 0; },
   heat(i) { return this.habit[i] + this.pick[i] * CFG.MEMORY.pickWeight; },
-  /** 族群進化：哪招對牠們有效，就多生能破解那招的類型 */
+  /** 族群進化：哪招對他們有效，就多生能破解那招的類型 */
   /** 族群進化：你用哪招，就多生能破解那招的類型（用得越多，進化得越快） */
   evolve(p) {
     const E = CFG.MEMORY.evo, w = this.weights;
@@ -519,7 +519,7 @@ const Game = {
     }
     if (best < 0) best = this.randomFreeCell(() => true);
     this.part = { x: ix(best) + 0.5, y: iy(best) + 0.5 };
-    if (Memory.partGuard) {                     // 學會「牠一定會去拿零件」→ 零件旁先放守衛
+    if (Memory.partGuard) {                     // 學會「他一定會去拿零件」→ 零件旁先放守衛
       const n = Math.min(2, 1 + Math.floor(this.parts / 3));
       for (let k = 0, placed = 0; k < 16 && placed < n; k++) {
         const a = Math.random() * Math.PI * 2, r = rnd(1.5, 3);
@@ -704,7 +704,7 @@ const Game = {
         if (this.scraps.some(s => cellOf(s.x, s.y) === idx(x, y)) || (this.part && cellOf(this.part.x, this.part.y) === idx(x, y))) continue;
         Grid.place(idx(x, y), type); placed.push(idx(x, y));
       }
-      // 放下的障礙跟殭屍重疊 → 撞到牠：往外彈開並暈眩一下
+      // 放下的障礙跟殭屍重疊 → 撞到他：往外彈開並暈眩一下
       const O = CFG.BUILD.obstacle;
       let bumped = 0;
       for (const z of this.zombies) {
@@ -752,7 +752,7 @@ const Game = {
                 trapRoll: Math.random(),   // 個體差異：屍群「認得陷阱」的比例超過這個值，這隻就會繞開（見 knowsTrap）
                 dir: 0, moving: false, attacking: false, seed: Math.random() * 1e9 | 0, sense: 0.6 + Math.random() * 0.8 };
     this.zombies.push(z);
-    // 新類型第一次出現：提示牠的特性
+    // 新類型第一次出現：提示他的特性
     if (this.phase === 'play' && !this.seenTypes[type]) {
       this.seenTypes[type] = true;
       const intro = { pathfinder: '繞路殭屍出現了：會從前方包抄、預判路線、繞開陷阱', breaker: '拆除殭屍出現了：會去拆你放的障礙', vaulter: '跑酷殭屍出現了：很快，會翻牆、翻你的障礙' }[type];
@@ -824,7 +824,7 @@ const Game = {
   },
 
   /* ---------- 殭屍 ---------- */
-  /** 各類型的路徑成本：怎麼對待障礙，就是牠們的差別 */
+  /** 各類型的路徑成本：怎麼對待障礙，就是他們的差別 */
   zCost(z) {
     const t = z.type;
     return i => {
@@ -1086,7 +1086,7 @@ const Game = {
       if (d < m && d > 1e-4) { za.x += dx / d * (m - d); za.y += dy / d * (m - d); }
       resolve(za);
     }
-    // 屍群進化：不是固定時間，而是「學到夠多東西」才進化——你玩得越積極，牠們進化得越快
+    // 屍群進化：不是固定時間，而是「學到夠多東西」才進化——你玩得越積極，他們進化得越快
     this.memGap += dt;
     if (this.learnPoints() >= CFG.MEMORY.evolveAt && this.memGap >= CFG.MEMORY.minGap) {
       this.memGap = 0;
@@ -1126,7 +1126,7 @@ const Game = {
     if (s.stuck + s.placed >= 2) out.push({ t: `障礙擋住 ×${s.stuck} → 拆除↑` });
     if (s.vaults >= 1) out.push({ t: `翻越 ×${s.vaults} → 跑酷↑` });
     if (s.snared + s.baited + s.losEsc >= 1) out.push({ t: `陷阱 ×${s.snared}・誘餌 ×${s.baited}・躲廢墟 ×${s.losEsc} → 繞路↑` });
-    if (s.dodged >= 1) out.push({ t: `閃過陷阱 ×${s.dodged}（牠們看得出那是陷阱了）` });
+    if (s.dodged >= 1) out.push({ t: `閃過陷阱 ×${s.dodged}（他們看得出那是陷阱了）` });
     if (s.snared >= 2) out.push({ t: `認得陷阱 ${pct(Math.min(CFG.MEMORY.evo.trapMax, Memory.trapAware + CFG.MEMORY.evo.trapLearn * s.snared))}` });
     if (s.baited >= 2) out.push({ t: `誘餌上鉤率剩 ${pct(CFG.BUILD.bait.chance * (1 - Math.min(CFG.MEMORY.evo.baitMax, Memory.baitWise + CFG.MEMORY.evo.baitLearn * s.baited)))}` });
     // 行為學習（沿用 v3）

@@ -21,7 +21,7 @@ export const CFG = {
            despawnDist: 22, loseT: 12, rusherOnly: 45 },
   HORDE: { first: 60, every: 45, warn: 6, base: 6, per: 2, gap: 0.3 },
   EVAC: { time: 30, radius: 4, pickupR: 1.6, spawnMul: 1.5, horde: 6, extraCap: 6 },
-  // 開場散布的遊蕩殭屍：被牠們看到之前，不會有追兵生成
+  // 開場散布的遊蕩殭屍：被他們看到之前，不會有追兵生成
   WANDER: { count: 6, minDist: 12, sight: 5, speedMul: 0.4, homeRadius: 4, revert: true },   // revert：被甩掉的追兵回到遊蕩，而不是消失
   MAP: { blobs: 28, blobLen: [6, 16], segments: 16, segLen: [3, 7], lowShare: 0.5, clearRadius: 5 },
   BUILD: {

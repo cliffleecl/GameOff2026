@@ -82,7 +82,7 @@ Object.assign(Game, {
       if (d < m && d > 1e-4) { za.x += dx / d * (m - d); za.y += dy / d * (m - d); }
       resolve(za);
     }
-    // 屍群進化：不是固定時間，而是「學到夠多東西」才進化——你玩得越積極，牠們進化得越快
+    // 屍群進化：不是固定時間，而是「學到夠多東西」才進化——你玩得越積極，他們進化得越快
     this.memGap += dt;
     if (this.learnPoints() >= CFG.MEMORY.evolveAt && this.memGap >= CFG.MEMORY.minGap) {
       this.memGap = 0;

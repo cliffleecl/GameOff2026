@@ -117,7 +117,7 @@
 
   <div id="overlay"><div id="ocard">
     <h1 id="oTitle">Brain Shift</h1>
-    <div class="tag" id="oTag">你去哪裡搜刮，牠們就學會在哪裡等你。</div>
+    <div class="tag" id="oTag">你去哪裡搜刮，他們就學會在哪裡等你。</div>
     <div id="oBody">
       <p><b>撿物資才有錢。</b>金色箱子是物資，撿到就能用來蓋設施；越遠的箱子越值錢。</p>
       <p><b>集滿 6 個零件。</b>藍色光柱是無線電零件。集滿後回中央的無線電呼叫救援，撐 30 秒，再衝回無線電上直升機。</p>
@@ -323,7 +323,7 @@ const Memory = {
     for (let k = 0; k < 8; k++) this.flee[k] = this.flee[k] * M.fleeDecay + (fs > 0.5 ? this.wFlee[k] / fs : 0);
     const ts = this.wTurn[0] + this.wTurn[1] + this.wTurn[2];
     for (let k = 0; k < 3; k++) this.turn[k] = this.turn[k] * M.fleeDecay + (ts > 0.5 ? this.wTurn[k] / ts : 0);
-    // 你越會甩掉追兵，牠們就越往前預判
+    // 你越會甩掉追兵，他們就越往前預判
     this.lead = Math.min(M.leadMax, this.lead * 0.8 + M.leadBase + M.leadPerEscape * this.wEscape);
     this.reliance = this.reliance * M.relianceDecay + turretDmg + Grid.count() * 8;
     const blur = new Float32Array(N);
@@ -444,7 +444,7 @@ const Game = {
     }
     if (best < 0) best = this.randomFreeCell(() => true);
     this.part = { x: ix(best) + 0.5, y: iy(best) + 0.5 };
-    // 學會「牠一定會去拿零件」之後，零件旁邊先放守衛（在你視野外，等你靠近）
+    // 學會「他一定會去拿零件」之後，零件旁邊先放守衛（在你視野外，等你靠近）
     if (Memory.partGuard) {
       const n = Math.min(2, 1 + Math.floor(this.parts / 3));
       for (let k = 0, placed = 0; k < 16 && placed < n; k++) {   // 撞到廢墟就換位置重試
@@ -936,16 +936,16 @@ const Game = {
     const pick = (a, b, c) => [a, b, c][L];
     const zoneSum = (arr) => { const z = {}; let t = 0; for (let i = 0; i < N; i++) if (arr[i]) { const k = this.zoneName(i); z[k] = (z[k] || 0) + arr[i]; t += arr[i]; } return [Object.entries(z).sort((a, b) => b[1] - a[1])[0], t]; };
     const [pz, pt] = zoneSum(Memory.wPick);
-    if (pz && pt >= 2) out.push({ t: pick(`你常去${pz[0]}撿東西：之後會有殭屍先去那一帶等你。`, `${pz[0]}……牠在那裡撿東西。去那裡等。`, `${pz[0]}。等。`) });
+    if (pz && pt >= 2) out.push({ t: pick(`你常去${pz[0]}撿東西：之後會有殭屍先去那一帶等你。`, `${pz[0]}……他在那裡撿東西。去那裡等。`, `${pz[0]}。等。`) });
     else {
       const [hz] = zoneSum(Memory.wHabit);
-      if (hz) out.push({ t: pick(`你最常待在${hz[0]}：之後會有殭屍去那裡埋伏。`, `${hz[0]}……牠常在那裡。`, `${hz[0]}。`) });
+      if (hz) out.push({ t: pick(`你最常待在${hz[0]}：之後會有殭屍去那裡埋伏。`, `${hz[0]}……他常在那裡。`, `${hz[0]}。`) });
     }
     let fs = 0, fb = 0;
     for (let k = 0; k < 8; k++) { fs += Memory.wFlee[k]; if (Memory.wFlee[k] > Memory.wFlee[fb]) fb = k; }
     if (fs > 1.5 && Memory.wFlee[fb] / fs > 0.25) {
       const d = ['往右', '往右下', '往下', '往左下', '往左', '往左上', '往上', '往右上'][(fb + (this.portrait ? 2 : 0)) % 8];
-      out.push({ t: pick(`被追的時候你習慣${d}跑：下一次屍潮會從那邊來。`, `牠怕的時候……${d}跑。從那邊來。`, `${d}。`) });
+      out.push({ t: pick(`被追的時候你習慣${d}跑：下一次屍潮會從那邊來。`, `他怕的時候……${d}跑。從那邊來。`, `${d}。`) });
     }
     // 轉向習慣
     const ts = Memory.wTurn[0] + Memory.wTurn[1] + Memory.wTurn[2];
@@ -953,15 +953,15 @@ const Game = {
       const l = Memory.wTurn[0] / ts, r = Memory.wTurn[2] / ts;
       if (Math.max(l, r) > 0.4) {
         const side = r > l ? '右' : '左';
-        out.push({ t: pick(`被追時你習慣往${side}拐：牠們會先往你${side}邊切。`, `牠……愛往${side}拐。`, `${side}。`) });
+        out.push({ t: pick(`被追時你習慣往${side}拐：他們會先往你${side}邊切。`, `他……愛往${side}拐。`, `${side}。`) });
       }
     }
     // 預判
     if (s.escapes >= 2)
-      out.push({ t: pick(`你甩掉追兵 ${s.escapes} 次：牠們開始預判你要跑去哪，不再只追你的背。`, '牠跑很快……往牠要去的地方追。', '前面。堵。') });
+      out.push({ t: pick(`你甩掉追兵 ${s.escapes} 次：他們開始預判你要跑去哪，不再只追你的背。`, '他跑很快……往他要去的地方追。', '前面。堵。') });
     // 守零件
     if (s.parts && !Memory.partGuard)
-      out.push({ t: pick('你一定會去拿藍色光柱：之後零件旁邊會先有殭屍守著。', '藍色的光……牠一定會來。去等。', '藍光。守。') });
+      out.push({ t: pick('你一定會去拿藍色光柱：之後零件旁邊會先有殭屍守著。', '藍色的光……他一定會來。去等。', '藍光。守。') });
     if (s.towerKills.length >= 3) {
       const zc = {}; for (const c of s.towerKills) { const z = this.zoneName(c); zc[z] = (zc[z] || 0) + 1; }
       const z = Object.entries(zc).sort((a, b) => b[1] - a[1])[0][0];
@@ -969,7 +969,7 @@ const Game = {
     }
     if (this.turretCount() >= 2 || s.turretDmg > 150)
       out.push({ t: pick('機槍塔威脅太大：拆牆殭屍會變多，而且直接去拆塔。', '藍色的東西……先拆掉。', '拆。藍色。') });
-    if (s.baited >= 3 && L < 2) out.push({ t: pick(`${s.baited} 次被誘餌騙到：牠們還沒學會分辨。`, '黃色的……好香。', '') });
+    if (s.baited >= 3 && L < 2) out.push({ t: pick(`${s.baited} 次被誘餌騙到：他們還沒學會分辨。`, '黃色的……好香。', '') });
     if (!out.length) out.push({ t: pick('這段時間沒學到什麼。', '……', '……') });
     return out;
   },
@@ -1406,7 +1406,7 @@ const UI = {
     e.oTag.textContent = win ? `撐了 ${m}:${String(s).padStart(2, '0')}，成功撤離。` : `撐了 ${m}:${String(s).padStart(2, '0')}，找到 ${Game.parts}/${CFG.PARTS.goal} 個零件。`;
     e.oBody.textContent = '';
     const p = document.createElement('p');
-    p.textContent = win ? `屍群更新了 ${Memory.updates} 次牠們對你的認識，還是沒堵到你。` : '打開「記憶」看看：紫色是牠們記住你常去搜刮的地方。下次換條路、換個地方撿。';
+    p.textContent = win ? `屍群更新了 ${Memory.updates} 次他們對你的認識，還是沒堵到你。` : '打開「記憶」看看：紫色是他們記住你常去搜刮的地方。下次換條路、換個地方撿。';
     e.oBody.appendChild(p);
     e.obtn.textContent = '再玩一次';
     e.overlay.classList.remove('hide');

@@ -10,7 +10,7 @@ import { Game, gameTimers, setTimeoutGame, tickGameTimers } from './core.js';
 
 Object.assign(Game, {
   /* ---------- 殭屍 ---------- */
-  /** 各類型的路徑成本：怎麼對待障礙，就是牠們的差別 */
+  /** 各類型的路徑成本：怎麼對待障礙，就是他們的差別 */
   zCost(z) {
     const t = z.type;
     return i => {
@@ -68,7 +68,7 @@ Object.assign(Game, {
     else if (z.mode === 'ambush') goal = z.ambush;
     else if (z.mode === 'predict' && !far && dP > 1.6) { const p = z.predPos || this.predictPos(z), g = cellOf(p.x, p.y); if (!Grid.blocks(g, z.vault)) goal = g; }
     const cost = this.zCost(z);
-    if (cost(goal) === Infinity) goal = this.nearOpen(goal, z, cost);   // 你站在牠過不去的矮牆／障礙上：走到旁邊來抓你
+    if (cost(goal) === Infinity) goal = this.nearOpen(goal, z, cost);   // 你站在他過不去的矮牆／障礙上：走到旁邊來抓你
     z.path = Path.find(cellOf(z.x, z.y), goal, cost) || [];
     z.pi = 0;
   },

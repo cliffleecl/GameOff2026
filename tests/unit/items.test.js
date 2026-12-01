@@ -31,7 +31,7 @@ describe('障礙', () => {
     expect(Game.period.placed).toBe(1);
   });
 
-  it('放下時跟殭屍重疊 → 撞暈牠', () => {
+  it('放下時跟殭屍重疊 → 撞暈他', () => {
     const z = Game.spawnZombie('rusher', undefined, idx(11, 10));
     Game.drop('obstacle');
     expect(z.stun).toBeGreaterThan(0);
