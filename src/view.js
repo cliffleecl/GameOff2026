@@ -568,18 +568,18 @@ export const View = {
     const limb = (x, y, lg) => { const piv = new THREE.Group(); piv.position.set(x, y, 0); const m = new THREE.Mesh(lg, this.zMat); m.castShadow = true; piv.add(m); g.add(piv); return piv; };
     const legL = limb(0.085, 0.35, geo.leg), legR = limb(-0.085, 0.35, geo.leg);
     const armL = limb(0.205, 0.66, geo.arm), armR = limb(-0.205, 0.66, geo.arm);
-    // 胸燈體積光錐：漸層貼圖從胸口亮光平滑淡出到 0，無生硬邊緣
+    // 胸燈體積光錐：柔和半透明漸層，保留光束氛圍而不搶走地面與角色焦點
     const bc = document.createElement('canvas'); bc.width = 16; bc.height = 64; const bg = bc.getContext('2d');
     const bgr = bg.createLinearGradient(0, 0, 0, 64);
-    bgr.addColorStop(0, 'rgba(235,246,255,0.42)');
-    bgr.addColorStop(0.35, 'rgba(215,236,255,0.16)');
-    bgr.addColorStop(0.75, 'rgba(195,224,255,0.04)');
+    bgr.addColorStop(0, 'rgba(235,246,255,0.28)');
+    bgr.addColorStop(0.35, 'rgba(215,236,255,0.10)');
+    bgr.addColorStop(0.75, 'rgba(195,224,255,0.025)');
     bgr.addColorStop(1, 'rgba(195,224,255,0)');
     bg.fillStyle = bgr; bg.fillRect(0, 0, 16, 64);
     const coneGeo = new THREE.CylinderGeometry(0.04, 1.45, 4.0, 14, 1, true);
     coneGeo.translate(0, -2.0, 0); coneGeo.rotateX(-Math.PI / 2 + 0.14);
     const beam = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({
-      map: new THREE.CanvasTexture(bc), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      map: new THREE.CanvasTexture(bc), transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     }));
     beam.position.set(0, 0.56, 0.15); beam.renderOrder = 2; g.add(beam);
     this.scene.add(g);
