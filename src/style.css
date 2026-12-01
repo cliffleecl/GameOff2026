@@ -223,11 +223,12 @@
     .hw-text h3{font-size:22px;margin-bottom:6px}
     .hw-body{font-size:13px;line-height:1.5}
     .hw-foot button{min-height:38px;min-width:110px;font-size:14px}
-    .hw-page.wide{gap:6px}
+    .hw-page.wide{gap:6px;grid-template-rows:auto 1fr;align-content:stretch;height:100%}
     .hw-page.wide .hw-text{width:100%}
     .hw-page.wide .hw-text h3{font-size:20px}
+    .hw-page.wide .hw-art{height:100%;align-items:stretch}
     .hw-zgrid{gap:10px;width:100%} .hw-z{padding:8px 8px 10px;gap:4px} .hw-z svg{max-height:166px;max-width:190px} .hw-z b{font-size:15.5px} .hw-z small{font-size:11.5px;line-height:1.3}
-    .hw-ctrl{width:100%;gap:12px} .hw-ctrl>div{padding:8px 10px;gap:6px} .hw-ctrl b{font-size:15.5px} .hw-ctrl svg{max-height:176px} .hw-ctrl small{font-size:12px;line-height:1.35}
+    .hw-ctrl{width:100%;height:100%;gap:12px} .hw-ctrl>div{padding:8px 10px;gap:6px;justify-content:space-between} .hw-ctrl b{font-size:15.5px} .hw-ctrl svg{max-height:none;flex:1 1 auto;min-height:0;width:100%} .hw-ctrl small{font-size:12px;line-height:1.35}
   }
   @media (max-width:700px){ .hw-tab span{display:none} }
 

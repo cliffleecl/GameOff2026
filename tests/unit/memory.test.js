@@ -53,13 +53,13 @@ describe('族群進化對應（動態換陣）', () => {
     expect(Game.evolvedTypes()).toContain('rusher');
   });
 
-  it('整段沒觸發任何招式 → 特化型衰減、盲衝自然回升', () => {
-    Memory.weights = { rusher: 0.2, pathfinder: 1, breaker: 1, vaulter: 1 };
+  it('整段沒觸發任何招式 → 舊陣型衰減、改演化繞路與跑酷反制純繞圈拉扯', () => {
+    Memory.weights = { rusher: 1, pathfinder: 0.2, breaker: 1, vaulter: 0.2 };
     Memory.evolve(period({}));
-    expect(Memory.weights.rusher).toBeCloseTo(0.2 + E.idleRusher);
+    expect(Memory.weights.rusher).toBeCloseTo(E.decay);
     expect(Memory.weights.breaker).toBeCloseTo(E.decay);
-    expect(Memory.weights.vaulter).toBeCloseTo(E.decay);
-    expect(Memory.weights.pathfinder).toBeCloseTo(E.decay);
+    expect(Memory.weights.pathfinder).toBeCloseTo(0.2 * E.decay + E.kiteToPath);
+    expect(Memory.weights.vaulter).toBeCloseTo(0.2 * E.decay + E.kiteToVaulter);
   });
 
   it('各型權重有上限', () => {

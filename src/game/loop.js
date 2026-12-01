@@ -30,6 +30,7 @@ Object.assign(Game, {
     this.updatePlayer(dt);
     this.updatePickups(dt);
     this.updateSpawning(dt);
+    if (this.spotted) this.period.chaseT = (this.period.chaseT || 0) + dt;
     this.updateEvac(dt);
     if (this.phase !== 'play') return;
     tickGameTimers(dt);
@@ -82,7 +83,7 @@ Object.assign(Game, {
     }
     if (P.hp <= 0) this.gameOver(false);
   },
-  /** 這段時間累積的學習事件：被擋住、被翻越甩掉、被夾、被騙、被廢墟甩掉、被甩掉、你撿到零件 */
-  learnPoints() { const p = this.period; return p.stuck + p.vaults + p.snared + p.baited + p.losEsc + p.escapes + p.parts * 3; },
+  /** 這段時間累積的學習事件：被擋住、被翻越甩掉、被夾、被騙、被廢墟甩掉、被甩掉、你撿到零件、持續被追時間 */
+  learnPoints() { const p = this.period; return p.stuck + p.vaults + p.snared + p.baited + p.losEsc + p.escapes + p.parts * 5 + Math.floor((p.chaseT || 0) * 0.35); },
   gameOver(win) { this.phase = 'over'; this.win = win; FX.over(win); },
 });

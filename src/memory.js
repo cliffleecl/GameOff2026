@@ -38,9 +38,12 @@ export const Memory = {
     const any = g.rusher + g.breaker + g.vaulter + g.pathfinder > 0;
     for (const ty of TYPES) {
       if (g[ty] > 0) w[ty] = Math.min(E.max[ty], w[ty] + g[ty]);
-      else if (any || ty !== 'rusher') { w[ty] *= E.decay; if (w[ty] < 0.01) w[ty] = 0; }
+      else { w[ty] *= E.decay; if (w[ty] < 0.01) w[ty] = 0; }
     }
-    if (!any) w.rusher = Math.min(E.max.rusher, w.rusher + E.idleRusher);
+    if (!any) {
+      w.pathfinder = Math.min(E.max.pathfinder, w.pathfinder + E.kiteToPath);
+      w.vaulter = Math.min(E.max.vaulter, w.vaulter + E.kiteToVaulter);
+    }
     if (TYPES.reduce((a, ty) => a + w[ty], 0) <= 0) w.rusher = E.start.rusher;
   },
   commit(p, obstacles) {

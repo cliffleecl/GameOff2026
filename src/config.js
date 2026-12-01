@@ -44,7 +44,7 @@ export const CFG = {
                    // 四招對四型：誘餌→盲衝；障礙擋住/放置→拆除；翻越甩掉→跑酷；陷阱/躲廢墟→繞路
                    baitToRusher: 0.1, blockToBreaker: 0.06, placedToBreaker: 0.03,
                    vaultToVaulter: 0.08, trapToPath: 0.05, losToPath: 0.06,
-                   decay: 0.65, idleRusher: 0.25,   // 未觸發的類型每次進化衰減 35%；完全沒用招時盲衝自然回升
+                   decay: 0.65, kiteToPath: 0.35, kiteToVaulter: 0.25,   // 未觸發的類型每次進化衰減 35%；完全沒用招時演化成繞路＋跑酷反制純繞圈拉扯
                    max: { rusher: 3, pathfinder: 3, breaker: 2.5, vaulter: 3 } } },
 };
 

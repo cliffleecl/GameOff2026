@@ -423,14 +423,12 @@ export const View = {
       }
     }
 
-    // 泥土、水窪、油污、苔蘚斑塊（荒廢感）
-    for (let k = 0; k < 18; k++) blot(rnd01() * W, rnd01() * H, 38 + rnd01() * 82, 'rgba(65,54,40,.24)', 0.6 + rnd01() * 0.6);
-    for (let k = 0; k < 12; k++) { const x = rnd01() * W, y = rnd01() * H, r = 18 + rnd01() * 34; blot(x, y, r, 'rgba(8,14,32,.62)', 0.55); blot(x - r * 0.2, y - r * 0.1, r * 0.5, 'rgba(130,155,210,.1)', 0.4); }
-    for (let k = 0; k < 14; k++) blot(rnd01() * W, rnd01() * H, 20 + rnd01() * 48, 'rgba(5,7,12,.45)', 0.7);
-    for (let k = 0; k < 10; k++) blot(rnd01() * W, rnd01() * H, 18 + rnd01() * 32, 'rgba(42,72,36,.24)', 0.8);
-
-    // 柏油顆粒質感
-    for (let k = 0; k < 14000; k++) { g.fillStyle = rnd01() < 0.5 ? 'rgba(190,200,220,.05)' : 'rgba(0,0,0,.22)'; g.fillRect(rnd01() * W, rnd01() * H, 1.5, 1.5); }
+    // 泥土、水窪、油污、苔蘚斑塊（荒廢感；避開營火與無線電周邊，避免強光下出現雜色斑點）
+    const [rx, rz] = [RADIO.x * S, RADIO.y * S], nearBase = (x, y, r) => Math.hypot(x - rx, y - rz) < S * 4.5 + r;
+    for (let k = 0; k < 18; k++) { const x = rnd01() * W, y = rnd01() * H, r = 38 + rnd01() * 82; if (!nearBase(x, y, r)) blot(x, y, r, 'rgba(65,54,40,.24)', 0.6 + rnd01() * 0.6); }
+    for (let k = 0; k < 12; k++) { const x = rnd01() * W, y = rnd01() * H, r = 18 + rnd01() * 34; if (!nearBase(x, y, r)) { blot(x, y, r, 'rgba(8,14,32,.62)', 0.55); blot(x - r * 0.2, y - r * 0.1, r * 0.5, 'rgba(130,155,210,.1)', 0.4); } }
+    for (let k = 0; k < 14; k++) { const x = rnd01() * W, y = rnd01() * H, r = 20 + rnd01() * 48; if (!nearBase(x, y, r)) blot(x, y, r, 'rgba(5,7,12,.45)', 0.7); }
+    for (let k = 0; k < 10; k++) { const x = rnd01() * W, y = rnd01() * H, r = 18 + rnd01() * 32; if (!nearBase(x, y, r)) blot(x, y, r, 'rgba(42,72,36,.24)', 0.8); }
 
     // 柏油大裂縫（呼應示意圖前景崩裂的路面）
     g.strokeStyle = 'rgba(6,8,15,.72)'; g.lineCap = 'round';
@@ -482,7 +480,7 @@ export const View = {
     const slots = [[0.3, 0.55, -0.25], [-0.35, 0.5, -0.1], [0, 0.5, 0.15], [-0.4, 0.5, 0.25], [0.35, 0.52, 0.25], [-0.05, 0.5, -0.3]];
     this.radioParts = slots.map((p, k) => { const m = new THREE.Mesh(partGeo(k), this.zMat); m.position.set(...p); m.scale.setScalar(0.75); m.visible = false; g.add(m); return m; });
     const [x, z] = W2(RADIO.x, RADIO.y); g.position.set(x, 0, z); this.scene.add(g);
-    this.rGlow = this.glowDecal(0xff5040, 4.8); this.rGlow.position.set(x + 0.3, 0.04, z);
+    this.rGlow = this.glowDecal(0xff5040, 3.2); this.rGlow.position.set(x + 0.3, 0.04, z);
     this.makeFire(x - 1.6, z + 0.9);
   },
   /** 營火：木柴＋火焰（加法混合的錐體，會跳動）＋火星＋地面光暈＋一個真光源（fireLight） */
@@ -1008,9 +1006,9 @@ export const View = {
     this.radioZone.material.opacity = ev === 'ready' || ev === 'pickup' ? 0.5 + Math.sin(t * 4) * 0.2 : 0;
     this.radioZone.scale.setScalar(ev === 'pickup' ? CFG.EVAC.pickupR / CFG.EVAC.radius : 1);
     this.radioBeam.position.set(zx, 7, zz);
-    this.radioBeam.material.opacity = ev === 'ready' || ev === 'pickup' ? 0.22 : 0.06;
+    this.radioBeam.material.opacity = ev === 'ready' || ev === 'pickup' ? 0.22 : 0;
     this.rGlow.material.color.setHex(ev === 'none' ? 0xff5040 : 0x6fdc8c);
-    this.rGlow.material.opacity = ev === 'none' ? (this.radioLight.visible ? 0.5 : 0.3) : 0.6 + Math.sin(t * 4) * 0.1;
+    this.rGlow.material.opacity = ev === 'none' ? (this.radioLight.visible ? 0.25 : 0.14) : 0.6 + Math.sin(t * 4) * 0.1;
     this.radioLeds.material.color.setHex(Math.floor(t * 3) % 2 ? 0x6fdc8c : 0x2f6b40);
     this.radioParts.forEach((m, k) => { m.visible = k < Game.parts; });
     this.updateHeli(real, t);
