@@ -33,7 +33,7 @@ export const Memory = {
       rusher: E.baitToRusher * p.baited,                                              // 誘餌 → 盲衝（無視誘餌）
       breaker: E.blockToBreaker * p.stuck + E.placedToBreaker * p.placed,             // 障礙 → 拆除
       runner: E.vaultToVaulter * p.vaults,                                           // 翻越 → 跑酷
-      tracker: E.losToPath * p.losEsc + E.trapToPath * p.snared,                   // 陷阱、躲廢墟 → 繞路
+      tracker: E.trapToPath * p.snared,                                               // 陷阱 → 追蹤
     };
     const any = g.rusher + g.breaker + g.runner + g.tracker > 0;
     for (const ty of TYPES) {

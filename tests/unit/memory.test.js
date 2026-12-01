@@ -16,7 +16,7 @@ describe('族群進化對應（動態換陣）', () => {
     Memory.evolve(period({ stuck: 10 }));
     expect(Memory.weights.breaker).toBeGreaterThan(before);
     expect(Memory.weights.rusher).toBeCloseTo(rusherBefore * E.decay);
-    expect(Memory.weights.runner).toBe(0);
+    expect(Memory.weights.runner).toBeCloseTo(E.start.runner * E.decay);
   });
 
   it('翻越甩掉 → 跑酷型變多', () => {
@@ -25,12 +25,10 @@ describe('族群進化對應（動態換陣）', () => {
     expect(Memory.weights.breaker).toBeLessThan(E.start.breaker);
   });
 
-  it('陷阱、躲廢墟 → 繞路型變多；誘餌 → 盲衝型變多', () => {
-    for (const k of ['snared', 'losEsc']) {
-      Memory.reset();
-      Memory.evolve(period({ [k]: 10 }));
-      expect(Memory.weights.tracker, k).toBeGreaterThan(E.start.tracker);
-    }
+  it('陷阱 → 追蹤型變多；誘餌 → 盲衝型變多', () => {
+    Memory.reset();
+    Memory.evolve(period({ snared: 10 }));
+    expect(Memory.weights.tracker).toBeGreaterThan(E.start.tracker);
     Memory.reset();
     Memory.evolve(period({ baited: 10 }));
     expect(Memory.weights.rusher).toBeGreaterThan(E.start.rusher);

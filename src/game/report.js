@@ -22,11 +22,12 @@ Object.assign(Game, {
       return `${t('z.' + ty)} ${p}%${d >= 3 ? '↑' : d <= -3 ? '↓' : ''}`;
     }).join(' ');
   },
-  /** 本次進化後比例上升的殭屍類型（包含盲衝型，依增幅排序） */
+  /** 本次進化後比例上升最多的殭屍類型（只顯示主要變多的 1 種） */
   evolvedTypes() {
     const a = Memory.lastShare, b = Memory.share();
     return TYPES.filter(ty => b[ty] - a[ty] > 0.005)
-      .sort((x, y) => (b[y] - a[y]) - (b[x] - a[x]));
+      .sort((x, y) => (b[y] - a[y]) - (b[x] - a[x]))
+      .slice(0, 1);
   },
   buildReport() {
     const s = this.period, n = Memory.updates + 1, L = !CFG.MEMORY.reportFade ? 0 : n <= 2 ? 0 : n <= 4 ? 1 : 2, out = [];
@@ -36,7 +37,7 @@ Object.assign(Game, {
     // 精簡版：每行一個重點，最多 4 行，不擋畫面
     if (s.stuck + s.placed >= 2) out.push({ t: t('rep.stuck', { n: s.stuck }) });
     if (s.vaults >= 1) out.push({ t: t('rep.vault', { n: s.vaults }) });
-    if (s.snared + s.losEsc >= 1) out.push({ t: t('rep.path', { a: s.snared, c: s.losEsc }) });
+    if (s.snared >= 1) out.push({ t: t('rep.path', { a: s.snared }) });
     if (s.baited >= 1) out.push({ t: t('rep.bait', { n: s.baited }) });
     if (s.dodged >= 1) out.push({ t: t('rep.dodged', { n: s.dodged }) });
     // 行為學習（沿用 v3）

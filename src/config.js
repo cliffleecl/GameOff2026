@@ -26,10 +26,10 @@ export const CFG = {
   BUILD: {
     obstacle: { hp: 60, blocks: true, bumpStun: 1.0, bumpKnock: 4 },   // 一次放 3 格寬；你跨得過、多數殭屍跨不過；放下時會撞暈重疊的殭屍
     trap:     { stun: 1.2, slow: 0.45, slowTime: 2, uses: 8 },   // 定身＋減速，觸發 8 次損毀
-    bait:     { stall: 2, lure: 9, chance: 1, life: 8, throw: 5 },       // 一塊肉：往前丟 5 格，8 秒內把 9 格內非盲衝殭屍引過去（盲衝型無視誘餌）
+    bait:     { stall: 2, lure: 9, chance: 1, life: 5, throw: 5 },       // 一塊肉：往前丟 5 格，5 秒內把 9 格內非盲衝殭屍引過去（盲衝型無視誘餌）
   },
   /* 四種殭屍＝四種「破解障礙」的方式；sight 只對盲衝型有意義；scale 只影響外觀大小（碰撞看 radius）
-   * 名稱在 i18n.js（z.rusher…）：盲衝、繞路、拆除、跑酷 */
+   * 名稱在 i18n.js（z.rusher…）：盲衝、追蹤、拆除、跑酷 */
   ZOMBIE: {
     rusher:     { speed: 3.3,  radius: 0.3,  dmg: 5,  scale: 1,    sight: 12, turn: 1.8 },            // 比主角快，但轉向慣性大（急轉後會繼續往原方向衝一小段）、無視誘餌
     tracker: { speed: 2.7,  radius: 0.3,  dmg: 5,  scale: 1,    turn: 10 },                       // 會繞路、反應快、預判包抄（可被假動作騙走）、繞開陷阱、吃誘餌
@@ -40,11 +40,11 @@ export const CFG = {
             snareDanger: 0.6, dangerDecay: 0.8, dangerMax: 8, habitDecay: 0.5, fleeDecay: 0.5, pickWeight: 3,
             leadBase: 0.2, leadPerEscape: 0.06, leadMax: 1.2, learnedPerUpdate: 0.2, learnedMax: 0.6, reportFade: false,
             // 族群進化（動態換陣）：近期常用的招→對應類型變多；沒用到的類型衰減（不保底盲衝）
-            evo: { start: { rusher: 1, tracker: 0.15, breaker: 0.05, runner: 0 },
-                   // 四招對四型：誘餌→盲衝；障礙擋住/放置→拆除；翻越甩掉→跑酷；陷阱/躲廢墟→繞路
-                   baitToRusher: 0.1, blockToBreaker: 0.06, placedToBreaker: 0.03,
-                   vaultToVaulter: 0.08, trapToPath: 0.05, losToPath: 0.06,
-                   decay: 0.65, kiteToPath: 0.35, kiteToVaulter: 0.25,   // 未觸發的類型每次進化衰減 35%；完全沒用招時演化成繞路＋跑酷反制純繞圈拉扯
+            evo: { start: { rusher: 1, tracker: 0.15, breaker: 0.2, runner: 0.15 },
+                   // 四招對四型：誘餌→盲衝；障礙擋住/放置→拆除；翻越甩掉→跑酷；陷阱→追蹤
+                   baitToRusher: 0.1, blockToBreaker: 0.12, placedToBreaker: 0.06,
+                   vaultToVaulter: 0.14, trapToPath: 0.07,
+                   decay: 0.65, kiteToPath: 0.3, kiteToVaulter: 0.35,   // 未觸發的類型每次進化衰減 35%；完全沒用招時演化成追蹤＋跑酷反制純繞圈拉扯
                    max: { rusher: 3, tracker: 3, breaker: 2.5, runner: 3 } } },
 };
 
