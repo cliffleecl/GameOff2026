@@ -27,7 +27,7 @@ export const Game = {
     this.stats = { items: 0, scraps: 0, escapes: 0 };   // 結算畫面用：用了幾個道具、撿了幾箱材料、甩掉幾次追兵
     for (let k = 0; k < CFG.WANDER.count; k++) {
       const i = this.randomFreeCell((x, y) => Math.hypot(x - RADIO.x, y - RADIO.y) > CFG.WANDER.minDist);
-      if (i >= 0) this.makeWanderer(this.spawnZombie(this.rollType(true), undefined, i));
+      if (i >= 0) this.makeWanderer(this.spawnZombie(this.rollType(), undefined, i));
     }
     this.phase = 'title';
   },

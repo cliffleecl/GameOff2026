@@ -18,15 +18,15 @@ export const CFG = {
             respawn: 5, minDist: 6, pickR: 0.75 },
   SPAWN: { startInterval: 6, minInterval: 1.2, ramp: 0.01, ringMin: 11, ringMax: 15,
            aliveBase: 3, alivePerMin: 2, maxAlive: 32, despawnDist: 22, loseT: 12, rusherOnly: 45 },
-  HORDE: { first: 75, every: 80, warn: 6, base: 6, per: 2, gap: 0.3 },
+  HORDE: { first: 60, every: 45, warn: 6, base: 6, per: 2, gap: 0.3 },
   EVAC: { time: 30, radius: 4, pickupR: 1.6, spawnMul: 1.5, horde: 6, extraCap: 6 },
   // 開場散布的遊蕩殭屍：被牠們看到之前，不會有追兵生成
   WANDER: { count: 6, minDist: 12, sight: 5, speedMul: 0.4, homeRadius: 4, revert: true },   // revert：被甩掉的追兵回到遊蕩，而不是消失
   MAP: { blobs: 28, blobLen: [6, 16], segments: 16, segLen: [3, 7], lowShare: 0.5, clearRadius: 5 },
   BUILD: {
     obstacle: { hp: 60, blocks: true, bumpStun: 1.0, bumpKnock: 4 },   // 一次放 3 格寬；你跨得過、多數殭屍跨不過；放下時會撞暈重疊的殭屍
-    trap:     { stun: 1.2, slow: 0.45, slowTime: 2, uses: 10 },  // 定身＋減速，觸發 10 次損毀
-    bait:     { stall: 2, lure: 9, chance: 1, life: 15, throw: 5 },      // 一塊肉：往前丟 5 格，15 秒內把 9 格內非盲衝殭屍 100% 引過去（盲衝型無視誘餌）
+    trap:     { stun: 1.2, slow: 0.45, slowTime: 2, uses: 3 },   // 定身＋減速，觸發 3 次損毀
+    bait:     { stall: 2, lure: 9, chance: 1, life: 8, throw: 5 },       // 一塊肉：往前丟 5 格，8 秒內把 9 格內非盲衝殭屍引過去繞著肉轉（盲衝型無視誘餌）
   },
   /* 四種殭屍＝四種「破解障礙」的方式；sight 只對盲衝型有意義；scale 只影響外觀大小（碰撞看 radius）
    * 名稱在 i18n.js（z.rusher…）：盲衝、繞路、拆除、跑酷 */

@@ -11,7 +11,7 @@ import { Game, gameTimers, setTimeoutGame, tickGameTimers } from './core.js';
 Object.assign(Game, {
   /* ---------- 生成：類型比例來自族群進化 ---------- */
   rollType(anyTime) {
-    if (!anyTime && this.time < CFG.SPAWN.rusherOnly && Memory.updates === 0) return 'rusher';
+    if (!anyTime && Memory.updates === 0) return 'rusher';
     const w = Memory.weights, s = TYPES.reduce((a, t) => a + w[t], 0);
     let r = Math.random() * s;
     for (const t of TYPES) { r -= w[t]; if (r <= 0) return t; }

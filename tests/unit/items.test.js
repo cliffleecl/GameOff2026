@@ -134,3 +134,39 @@ describe('撤離接送區', () => {
     expect(Game.win).toBe(true);
   });
 });
+
+describe('道具壽命與進化前盲衝限定', () => {
+  it('誘餌 8 秒後會自動過期消失，期間被吸引的殭屍會繞著誘餌轉', () => {
+    Game.drop('bait');
+    const [b] = cellsOf('bait');
+    expect(Grid.cells[b].life).toBe(CFG.BUILD.bait.life);
+    const z = Game.spawnZombie('pathfinder', undefined, idx(15, 10));
+    Game.checkBait(z);
+    expect(z.baitT).toBe(b);
+    for (let k = 0; k < 20; k++) Game.update(0.1);   // 約 2 秒：誘餌還在，殭屍維持被吸引
+    expect(Grid.cells[b]?.type).toBe('bait');
+    expect(z.baitT).toBe(b);
+    for (let k = 0; k < 70; k++) Game.update(0.1);   // 超過 8 秒：誘餌消失，殭屍恢復追擊
+    expect(Grid.cells[b]).toBeNull();
+    expect(z.baitT).toBe(-1);
+  });
+
+  it('陷阱觸發 uses 次（3 次）後會損毀消失', () => {
+    Game.drop('trap');
+    const [tCell] = cellsOf('trap');
+    const z = Game.spawnZombie('vaulter', undefined, idx(11, 10));
+    for (let k = 0; k < CFG.BUILD.trap.uses; k++) {
+      z.cell = -1; z.x = ix(tCell) + 0.5; z.y = iy(tCell) + 0.5;
+      Game.trackCell(z);
+    }
+    expect(Grid.cells[tCell]).toBeNull();
+  });
+
+  it('進化前（含開場遊蕩殭屍）只會出現盲衝型', () => {
+    Game.reset();
+    expect(Game.zombies.length).toBeGreaterThan(0);
+    expect(Game.zombies.every(z => z.type === 'rusher')).toBe(true);
+    Game.time = 120;
+    for (let k = 0; k < 20; k++) expect(Game.rollType()).toBe('rusher');
+  });
+});

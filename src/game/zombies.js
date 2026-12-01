@@ -134,6 +134,17 @@ Object.assign(Game, {
       if (z.lastSeen && sight(z.x, z.y, z.lastSeen.x, z.lastSeen.y)) { this.rushStraight(z, z.lastSeen.x, z.lastSeen.y, dt); return; }
     }
 
+    if (z.baitT >= 0 && !(Grid.cells[z.baitT] && Grid.cells[z.baitT].type === 'bait')) z.baitT = -1;
+    if (z.baitT >= 0) {
+      const bx = ix(z.baitT) + 0.5, by = iy(z.baitT) + 0.5;
+      if (Math.hypot(bx - z.x, by - z.y) < 1.35) {
+        if (z.baitSeen[z.baitT] !== 2) this.eatBait(z, z.baitT);
+        const a = Math.atan2(z.y - by, z.x - bx) + (z.seed % 2 ? 0.9 : -0.9);
+        this.moveZombie(z, bx + Math.cos(a) * 0.9, by + Math.sin(a) * 0.9, dt);
+        return;
+      }
+    }
+
     if (z.repath <= 0 || z.pi >= z.path.length) this.planZombie(z);
     let tx, ty;
     if (z.mode === 'chase' && z.type !== 'rusher' && z.baitT < 0 && dp < 5 && clearLine(z.x, z.y, P.x, P.y, z.r * 0.8, z.vault) && !(this.knowsTrap(z) && lineHasTrap(z.x, z.y, P.x, P.y))) { tx = P.x; ty = P.y; }
@@ -223,9 +234,9 @@ Object.assign(Game, {
   },
   eatBait(z, c) {
     const s = Grid.cells[c];
-    z.baitSeen[c] = 2; z.baitT = -1;
-    if (!s || s.type !== 'bait') return;
-    z.stun = CFG.BUILD.bait.stall; this.period.baited++;
+    z.baitSeen[c] = 2;
+    if (!s || s.type !== 'bait') { z.baitT = -1; return; }
+    z.baitT = c; this.period.baited++;
     FX.bait(z);
     // 被肉引走的遊蕩殭屍、守衛會留在這一帶晃（守衛就這樣離開崗位了）
     if (z.mode === 'wander' || z.mode === 'ambush') { z.mode = 'wander'; z.home = c; z.roam = -1; z.guard = false; }

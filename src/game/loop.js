@@ -32,6 +32,10 @@ Object.assign(Game, {
     this.updateEvac(dt);
     if (this.phase !== 'play') return;
     tickGameTimers(dt);
+    for (let i = 0; i < N; i++) {
+      const c = Grid.cells[i];
+      if (c && c.type === 'bait' && (c.life -= dt) <= 0) Grid.remove(i);
+    }
     const Z = this.zombies, P = this.player, S = CFG.SPAWN;
     for (const z of Z.slice()) {
       if (z.dead) continue;

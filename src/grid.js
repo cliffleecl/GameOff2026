@@ -13,7 +13,7 @@ export const Grid = {
   blocks(i, vault) { return this.rock[i] === 1 || (!vault && this.isVaultable(i)); },
   solid(x, y, vault) { return !inB(x, y) || this.blocks(idx(x, y), vault); },
   free(i) { return !this.rock[i] && !this.low[i] && !this.cells[i]; },
-  place(i, type) { const d = CFG.BUILD[type]; this.cells[i] = { type, hp: d.hp || 0, uses: d.uses || 0 }; },
+  place(i, type) { const d = CFG.BUILD[type]; this.cells[i] = { type, hp: d.hp || 0, uses: d.uses || 0, life: d.life || 0 }; },
   remove(i) { this.cells[i] = null; },
   count(type) { let n = 0; for (const c of this.cells) if (c && (!type || c.type === type)) n++; return n; },
   generate() {
