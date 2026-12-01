@@ -19,11 +19,11 @@ export const InputDOM = {
     if (touch) { rest(); window.addEventListener('resize', () => { if (this.stickId === undefined) rest(); }); }
     this.stickId = undefined;
     const setStick = (cx, cy) => {
-      let dx = cx - this.sx, dy = cy - this.sy; const d = Math.hypot(dx, dy);
-      if (d > RAD) { dx *= RAD / d; dy *= RAD / d; }
-      knob.style.transform = `translate(${dx}px, ${dy}px)`;
-      let x = dx / RAD, y = dy / RAD;
-      if (Math.hypot(x, y) < 0.18) { x = 0; y = 0; }                 // 死區
+      const dx = cx - this.sx, dy = cy - this.sy, d = Math.hypot(dx, dy);
+      const kx = d > RAD ? dx * RAD / d : dx, ky = d > RAD ? dy * RAD / d : dy;
+      knob.style.transform = `translate(${kx}px, ${ky}px)`;
+      let x = 0, y = 0;
+      if (d >= RAD * 0.18) { x = dx / d; y = dy / d; }               // 過死區即全速移動，不依拖曳距離減速
       if (Game.portrait) { const t = x; x = y; y = -t; }             // 直向時畫面轉了 90°
       Input.kx = x; Input.ky = y;
     };
