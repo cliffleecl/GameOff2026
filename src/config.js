@@ -8,7 +8,7 @@ export const CFG = {
   MAX_MATERIALS: 64,    // 材料上限＝8 個道具；血條下方的材料條以這個為滿格，每格＝一個道具
   // 跑酷專家：能翻越矮牆和自己放的障礙（翻越時稍微減速，落地後短暫加速）
   PLAYER: { hp: 60, speed: 3.0,   radius: 0.3, iframe: 0.75, vaultSlow: 0.8, boost: 1.3, boostTime: 1.5,   // 翻越落地後 1.5 秒加速 30%
-            regenDelay: 3, regenSafe: 0, regen: 3,
+            regenDelay: 3, regenSafe: 0, regen: 2,
             perchReach: 0.35,      // 站在矮牆／障礙上時，旁邊的殭屍多出來的攻擊距離（不能站在牆上當安全區）
             shoveEnabled: false,   // 推開機制先關掉（太強）；改成 true 就恢復
             shoveTrigger: 0.35, shoveRange: 1.4, shoveCd: 2.0, shoveTime: 0.22, shoveKnock: 7, shoveStun: 0.6 },
