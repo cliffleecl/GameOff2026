@@ -270,6 +270,7 @@ export const UI = {
     }
     e.pfill.style.width = (P.hp / CFG.PLAYER.hp * 100) + '%';
     e.pbar.classList.toggle('low', P.hp <= 30);
+    e.pbar.classList.toggle('regen', !!P.regening);
     e.vTime.textContent = fmtTime(Game.time);
     const bp = Math.min(1, Game.learnPoints() / CFG.MEMORY.evolveAt);       // 屍腦：下一次進化的進度
     e.brainFill.style.width = (bp * 100) + '%'; e.brainStat.classList.toggle('full', bp >= 1);

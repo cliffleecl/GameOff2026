@@ -42,6 +42,11 @@
   #mseg{position:absolute;inset:0;display:flex;justify-content:space-evenly}
   #mseg i{width:1px;background:rgba(0,0,0,.7)}
   #pbar.low #pfill{background:var(--bad);animation:pulse .5s ease-in-out infinite alternate}
+  /* 自動回血：血條閃動＋綠光脈動 */
+  #pbar.regen .hp{animation:regenBar .55s ease-in-out infinite alternate}
+  #pbar.regen #pfill{animation:regenFill .55s ease-in-out infinite alternate}
+  @keyframes regenBar{0%{box-shadow:0 0 0 1px rgba(0,0,0,.4)}100%{box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 10px 3px rgba(111,220,140,.9);transform:scaleY(1.2)}}
+  @keyframes regenFill{0%{filter:brightness(1)}100%{filter:brightness(1.45)}}
   /* 撿到材料：材料條亮一下 */
   #pbar.got .mat{animation:gotMat .55s ease-out}
   @keyframes gotMat{0%{box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 14px 4px rgba(242,203,82,.95);transform:scaleY(1.6)}100%{box-shadow:0 0 0 1px rgba(0,0,0,.4);transform:scaleY(1)}}

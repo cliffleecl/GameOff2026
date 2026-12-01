@@ -61,10 +61,11 @@ Object.assign(Game, {
     P.vx = (P.x - ox) / dt; P.vy = (P.y - oy) / dt;
     if (P.iframe > 0) P.iframe -= dt;
     P.safeT += dt;
+    P.regening = false;
     if (S.regen > 0 && P.safeT > S.regenDelay && P.hp < S.hp) {
       let near = false;
       if (S.regenSafe > 0) for (const z of this.zombies) if (Math.hypot(z.x - P.x, z.y - P.y) < S.regenSafe) { near = true; break; }
-      if (!near) { P.regenAcc += S.regen * dt; if (P.regenAcc >= 1) { const k = Math.floor(P.regenAcc); P.hp = Math.min(S.hp, P.hp + k); P.regenAcc -= k; } }
+      if (!near) { P.regening = true; P.regenAcc += S.regen * dt; if (P.regenAcc >= 1) { const k = Math.floor(P.regenAcc); P.hp = Math.min(S.hp, P.hp + k); P.regenAcc -= k; } }
     }
     // 盾推（非致命：推開＋暈眩）
     P.shoveCd -= dt; P.shoveT -= dt;
